@@ -8,7 +8,7 @@ For a non-technical overview and quick-start guide, see [README.md](./README.md)
 
 ## 1. System Architecture
 
-Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly) from **qualitative evaluation** (Llama 3.3 70B via Groq). Both the browser client and the Next.js Node.js API route execute the identical compiled `eincryptor_core_bg.wasm` binary so cipher transformations never rely on JavaScript reimplementations or LLM character math.
+Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly) from **qualitative evaluation** (Llama 3.3 70B via Groq). Both the browser client and the server route handler (running on either Cloudflare Workers `workerd` via `vinext` or Next.js Node.js locally) execute the identical compiled `eincryptor_core_bg.wasm` binary so cipher transformations never rely on JavaScript reimplementations or LLM character math.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -52,6 +52,9 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 | `src/lib/wasm-shared.ts` | Boundary-validated `EincryptorEngine` facade with `WasmResult<T>` discriminated union and Zod output parsing |
 | `src/lib/wasm-client.ts` | Idempotent browser singleton initializing `/wasm/eincryptor_core_bg.wasm` |
 | `src/lib/wasm-server.ts` | Idempotent Node.js singleton loading `src/wasm/eincryptor_core_bg.wasm` via `readFileSync` + `initSync` |
+| `src/lib/wasm-server-worker.ts` | Cloudflare Workers (`workerd`) singleton importing `eincryptor_core_bg.wasm` as a precompiled `WebAssembly.Module` (aliased by `vite.config.ts`) |
+| `cloudflare.config.ts` | Typed `cf/config` Cloudflare Worker definition (`eincryptor`, `nodejs_compat`, logs + traces observability, static asset routing) |
+| `vite.config.ts` | Vite 8 + `vinext` + `@cloudflare/vite-plugin` production Workers bundler config aliasing `@/lib/wasm-server` to `wasm-server-worker.ts` |
 | `src/lib/morse-audio.ts` | Web Audio API sine-wave CW synthesizer and cancellable ITU playback queue |
 | `src/lib/bgm-prefs.ts` | Volume clamping (`0..1`, default `0.35`) and safe `localStorage` persistence (`eincryptor-bgm-volume`) |
 | `src/lib/prompt-guard.ts` | Unicode NFKC normalization, control/format char stripping, XML delimiter escaping, hardened system messages, JSON output validator |
@@ -141,7 +144,7 @@ JavaScript `number` arguments crossing into Rust `u8` WASM parameters truncate m
 - **6-Dot Braille Pad (`VisualCodesView.tsx`)**: Computes the 6-bit mask (`0x00..=0x3F`) and resolves Grade 1 characters live via Rust/WASM `brailleLookup`.
 - **ASL / FSL Fingerspelling (`src/data/fingerspelling.ts`, `HandGlyph.tsx`)**: 26-letter ASL and 28-glyph FSL (including NFC-normalized `Ñ` and greedy `NG` digraph matching) rendered as monochrome geometric SVGs.
 - **Vertical Matrix Binary Backdrop (`BinaryPulseBackdrop.tsx`, `src/app/globals.css`)**: 13 fixed `pointer-events-none` vertical binary columns (`MATRIX_COLUMNS`) animated via dual GPU-composited CSS keyframes (`matrixFall` `translate3d` drift + `matrixBreathe` `opacity: 0.025 <-> 0.17`) behind a vertical fade mask, freezing statically at `opacity: 0.05` under `@media (prefers-reduced-motion: reduce)`.
-- **Dynamic Interactive Walkthrough (`src/data/walkthrough.ts`, `src/hooks/useWalkthrough.ts`, `src/components/layout/WalkthroughOverlay.tsx`)**: 8-step non-modal guided tour that switches `activeTab` and auto-focuses `CipherLabView` (`caesar`, `runic`, `hex`) and `VisualCodesView` (`braille`, `fingerspelling`) live, supports `ArrowLeft`/`ArrowRight`/`Escape` (layered cleanly behind `#bgm-popover` and ignoring modifier keys/editable targets), and persists completion in `localStorage` (`eincryptor-walkthrough-completed`).
+- **Dynamic Interactive Walkthrough (`src/data/walkthrough.ts`, `src/hooks/useWalkthrough.ts`, `src/components/layout/WalkthroughOverlay.tsx`)**: 8-step non-modal guided tour that auto-opens inside `useEffect` on first visit (keeping SSR state deterministic at `isOpen: false`), switches `activeTab`, auto-focuses `CipherLabView` (`caesar`, `runic`, `hex`) and `VisualCodesView` (`braille`, `fingerspelling`) live, supports `ArrowLeft`/`ArrowRight`/`Escape` (layered cleanly behind `#bgm-popover` and ignoring modifier keys/editable targets), and persists completion in `localStorage` (`eincryptor-walkthrough-completed`).
 
 ---
 
@@ -162,15 +165,25 @@ JavaScript `number` arguments crossing into Rust `u8` WASM parameters truncate m
 
 - **Icons**: Transparent RGBA PNGs (`16`, `32`, `64`, `192`, `512`), maskable `512×512` (`icon-maskable-512.png`), `180×180` Apple touch icon, dual-entry `public/favicon.ico`, and scalable SVGs (`icon.svg`, `icon-maskable.svg`).
 - **`RaccoonBrandMark`**: Renders `16`, `32`, `64`, or `512` px variants via `next/image` (`unoptimized`), `aspect-square`, and class-based dark mode (`@custom-variant dark (&:where(.dark, .dark *));`).
-- **Service Worker (`public/sw.js`, cache `eincryptor-shell-v3`)**:
-  - `install`: Precaches `PRECACHE_URLS` (`/`, `/favicon.ico`, `/manifest.json`, `/wasm/eincryptor_core_bg.wasm`, and the 8 core `/icons/*` PNG/SVG assets), plus `/_next/static/` JS chunks, CSS bundles, and `.woff2` fonts discovered from `/` HTML/CSS.
-  - `activate`: Deletes obsolete cache versions and claims clients.
-  - `message`: Accepts `CACHE_ASSETS` lists from `usePwaStatus`.
-  - `fetch`: Bypasses non-GET requests, cross-origin URLs, `/api/*`, and `/audio/*`; serves cached assets cache-first (`{ ignoreSearch: true }` for non-hashed precached paths) and navigations network-first with cached fallback, guarding writes with `status === 200 && type === "basic"` inside `event.waitUntil`.
+- **Service Worker (`public/sw.js`, cache `eincryptor-shell-v4`)**:
+  - **Production-only registration (`src/hooks/usePwaStatus.ts`)**: Registers `/sw.js` exclusively when `process.env.NODE_ENV === "production"`; in non-production environments, automatically unregisters stale registrations and deletes `eincryptor-shell-*` caches to prevent dev-mode chunk hydration mismatches.
+  - `install`: Precaches `PRECACHE_URLS` (`/`, `/favicon.ico`, `/manifest.json`, `/wasm/eincryptor_core_bg.wasm`, and the 8 core `/icons/*` PNG/SVG assets), plus content-hashed `/_next/static/` and `/assets/` JS chunks, CSS bundles, WASM modules, and `.woff2` fonts discovered from `/` HTML/CSS (stripping RSC escapes and query strings, matching both Next.js hex hashes and Vite/Rolldown 8-char base64url hashes while excluding `/_next/static/development/` and unhashed dev chunks).
+  - `activate`: Deletes obsolete cache versions (such as `eincryptor-shell-v3`) and claims clients.
+  - `message`: Accepts `CACHE_ASSETS` lists from `usePwaStatus` (validating same-origin URLs and hashed filenames).
+  - `fetch`: Bypasses non-GET requests, cross-origin URLs, `/api/*`, and `/audio/*`; serves precached and hashed static assets cache-first (`{ ignoreSearch: true }`, stored by normalized pathname) and navigations network-first with cached fallback, guarding writes with `status === 200 && type === "basic"` inside `event.waitUntil`.
 
 ---
 
-## 8. Verification & Quality Gates
+## 8. Cloudflare Workers Deployment (`vinext` + `cf`)
+
+Eincryptor builds for Cloudflare Workers (`https://eincryptor.phtmn.workers.dev`) using `vinext`, Vite 8, `@cloudflare/vite-plugin`, and `cf`:
+- **`cloudflare.config.ts`**: Configures Worker `eincryptor` with `compatibilityDate: "2026-12-28"`, `compatibilityFlags: ["nodejs_compat"]`, full observability (`observability.enabled: true` and `observability.traces.enabled: true`), and `assets.runWorkerFirst` exclusions for `/_next/static/*`, `/assets/*`, `/icons/*`, `/audio/*`, `/wasm/*`, `/favicon.ico`, `/manifest.json`, and `/sw.js` so static assets serve directly from Cloudflare's edge with zero Worker CPU overhead.
+- **Precompiled WASM Binding**: Because Cloudflare Workers disallows runtime `WebAssembly.compile` from dynamic buffers and has no local filesystem, `vite.config.ts` aliases `@/lib/wasm-server` to `src/lib/wasm-server-worker.ts`, which statically imports `src/wasm/eincryptor_core_bg.wasm` as a Cloudflare `"wasm"` module part and initializes it synchronously via `initSync({ module: wasmModule })`.
+- **Secrets**: `GROQ_API_KEY` is configured as an encrypted Worker Secret in the Cloudflare Dashboard and automatically exposed on `process.env.GROQ_API_KEY` via `nodejs_compat`.
+
+---
+
+## 9. Verification & Quality Gates
 
 Automated checks enforce strict TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint (`next/core-web-vitals`, `next/typescript`), and the Rust/Vitest suites below; zero inline comments in source files is enforced during pstack code reviews:
 
