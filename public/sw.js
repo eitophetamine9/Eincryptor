@@ -1,4 +1,5 @@
-const CACHE_NAME = "eincryptor-shell-v3";
+const CACHE_NAME = "eincryptor-shell-v4";
+const HASHED_ASSET_PATTERN = /[.-][0-9a-f]{8,}\./i;
 const PRECACHE_URLS = [
   "/",
   "/favicon.ico",
@@ -27,10 +28,12 @@ function safeCachePut(key, response) {
 
 function extractStaticUrls(text) {
   const found = new Set();
-  const matches = text.match(/\/_next\/static\/[^\s"'()<>]+/g);
+  const matches = text.match(/\/(?:_next\/static|assets)\/[^\s"'()<>]+/g);
   if (matches) {
     for (const match of matches) {
-      found.add(match);
+      if (HASHED_ASSET_PATTERN.test(match)) {
+        found.add(match);
+      }
     }
   }
   return Array.from(found);
@@ -107,7 +110,10 @@ self.addEventListener("message", (event) => {
     return;
   }
   const urls = data.urls.filter(
-    (item) => typeof item === "string" && item.startsWith("/_next/static/")
+    (item) =>
+      typeof item === "string" &&
+      (item.startsWith("/_next/static/") || item.startsWith("/assets/")) &&
+      HASHED_ASSET_PATTERN.test(item)
   );
   if (urls.length === 0) {
     return;
@@ -144,7 +150,11 @@ self.addEventListener("fetch", (event) => {
   }
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/audio/")
+  ) {
     return;
   }
 
@@ -154,7 +164,12 @@ self.addEventListener("fetch", (event) => {
     url.pathname === "/favicon.ico" ||
     url.pathname === "/manifest.json";
 
-  if (isNonHashedPrecache || url.pathname.startsWith("/_next/static/")) {
+  const isHashedStatic =
+    (url.pathname.startsWith("/_next/static/") ||
+      url.pathname.startsWith("/assets/")) &&
+    HASHED_ASSET_PATTERN.test(url.pathname);
+
+  if (isNonHashedPrecache || isHashedStatic) {
     event.respondWith(
       caches
         .match(request, isNonHashedPrecache ? { ignoreSearch: true } : undefined)

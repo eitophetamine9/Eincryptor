@@ -7,6 +7,8 @@ export interface PwaStatus {
   readonly swRegistered: boolean;
 }
 
+const HASHED_ASSET_PATTERN = /[.-][0-9a-f]{8,}\./i;
+
 function collectLoadedStaticAssetPaths(): string[] {
   if (typeof performance === "undefined" || !performance.getEntriesByType) {
     return [];
@@ -14,11 +16,39 @@ function collectLoadedStaticAssetPaths(): string[] {
   const paths = new Set<string>();
   const origin = window.location.origin;
   for (const entry of performance.getEntriesByType("resource")) {
-    if (entry.name.startsWith(`${origin}/_next/static/`)) {
-      paths.add(entry.name.slice(origin.length));
+    const isNextStatic = entry.name.startsWith(`${origin}/_next/static/`);
+    const isViteAsset = entry.name.startsWith(`${origin}/assets/`);
+    if (isNextStatic || isViteAsset) {
+      const pathname = entry.name.slice(origin.length);
+      if (HASHED_ASSET_PATTERN.test(pathname)) {
+        paths.add(pathname);
+      }
     }
   }
   return Array.from(paths);
+}
+
+function purgeDevServiceWorkers(): void {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) =>
+        Promise.all(registrations.map((reg) => reg.unregister()))
+      )
+      .catch(() => {});
+  }
+  if (typeof caches !== "undefined") {
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith("eincryptor-shell-"))
+            .map((key) => caches.delete(key))
+        )
+      )
+      .catch(() => {});
+  }
 }
 
 export function usePwaStatus(): PwaStatus {
@@ -35,14 +65,19 @@ export function usePwaStatus(): PwaStatus {
     window.addEventListener("offline", handleOffline);
 
     let active = true;
-    if ("serviceWorker" in navigator) {
+    const isProduction = process.env.NODE_ENV === "production";
+
+    if (!isProduction) {
+      purgeDevServiceWorkers();
+    } else if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
         .then((registration) => {
           if (active) {
             setSwRegistered(true);
           }
-          const worker = registration.active ?? registration.installing ?? registration.waiting;
+          const worker =
+            registration.active ?? registration.installing ?? registration.waiting;
           const urls = collectLoadedStaticAssetPaths();
           if (worker && urls.length > 0) {
             worker.postMessage({ type: "CACHE_ASSETS", urls });

@@ -29,5 +29,5 @@
     "**/*.tsx",
     ".next/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "crates"]
+  "exclude": ["node_modules", "crates", "dist", ".vinext", ".cloudflare/output"]
 }

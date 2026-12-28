@@ -13,6 +13,9 @@ const eslintConfig = [
   {
     ignores: [
       ".next/**",
+      ".vinext/**",
+      ".cloudflare/**",
+      "dist/**",
       "out/**",
       "src/wasm/**",
       "crates/**",
