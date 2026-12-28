@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ELDER_FUTHARK_RUNES } from "@/data/runes";
 import { getServerEngine } from "@/lib/wasm-server";
 
 describe("eincryptor-core WASM engine", () => {
@@ -61,7 +62,61 @@ describe("eincryptor-core WASM engine", () => {
     }
   });
 
-  it("verifies deterministic puzzle solvability without false positives", () => {
+  it("encodes and decodes Elder Futhark runes and matches reference keypad", () => {
+    const runes = engine.runicEncode("THING RUNE");
+    expect(runes).toBe("ᚦᛁᛜ ᚱᚢᚾᛖ");
+    expect(engine.runicDecode(runes)).toEqual({ ok: true, value: "THING RUNE" });
+    expect(engine.runicDecode("PLAIN TEXT").ok).toBe(false);
+
+    for (const entry of ELDER_FUTHARK_RUNES) {
+      expect(engine.runicDecode(entry.rune)).toEqual({
+        ok: true,
+        value: entry.latin,
+      });
+    }
+  });
+
+  it("encodes and decodes Vigenere, Hex, Binary, Rail Fence, and ROT47", () => {
+    const vig = engine.vigenereEncode("Attack at Dawn!", "LEMON");
+    expect(vig).toEqual({ ok: true, value: "Lxfopv ef Rnhr!" });
+    if (vig.ok) {
+      expect(engine.vigenereDecode(vig.value, "LEMON")).toEqual({
+        ok: true,
+        value: "Attack at Dawn!",
+      });
+    }
+    expect(engine.vigenereEncode("TEST", "123").ok).toBe(false);
+
+    const hex = engine.hexEncode("ARG");
+    expect(hex).toBe("41 52 47");
+    expect(engine.hexDecode(hex)).toEqual({ ok: true, value: "ARG" });
+    for (const badHex of ["415", "480x49", "40x1", "48 0x", "0x0x48", "4-1"]) {
+      expect(engine.hexDecode(badHex).ok).toBe(false);
+    }
+
+    const bin = engine.binaryEncode("HI");
+    expect(bin).toBe("01001000 01001001");
+    expect(engine.binaryDecode(bin)).toEqual({ ok: true, value: "HI" });
+    expect(engine.binaryDecode("0101").ok).toBe(false);
+
+    const rf = engine.railFenceEncode("WEAREDISCOVEREDFLEEATONCE", 3);
+    expect(rf).toEqual({ ok: true, value: "WECRLTEERDSOEEFEAOCAIVDEN" });
+    if (rf.ok) {
+      expect(engine.railFenceDecode(rf.value, 3)).toEqual({
+        ok: true,
+        value: "WEAREDISCOVEREDFLEEATONCE",
+      });
+    }
+    for (const badRails of [0, 1, 11, -3, 258, 2.5, Number.NaN]) {
+      expect(engine.railFenceEncode("HELLO", badRails).ok).toBe(false);
+      expect(engine.railFenceDecode("HELLO", badRails).ok).toBe(false);
+    }
+
+    const r47 = engine.rot47Transform("Eincryptor #42!");
+    expect(engine.rot47Transform(r47)).toBe("Eincryptor #42!");
+  });
+
+  it("verifies deterministic puzzle solvability across classic and extended ciphers", () => {
     const caesarCheck = engine.verifyPuzzleSolvability(
       "Time 12:30 - Clue: KHOOR ZRUOG",
       "caesar",
@@ -73,14 +128,26 @@ describe("eincryptor-core WASM engine", () => {
       expect(caesarCheck.value.detected_shift).toBe(3);
     }
 
-    const quoteCheck = engine.verifyPuzzleSolvability(
-      "Don't miss 'KHOOR ZRUOG' today",
-      "caesar",
-      "HELLO WORLD"
+    const runicCheck = engine.verifyPuzzleSolvability(
+      "Tablet: ᚦᛁᛜ ᚱᚢᚾᛖ",
+      "auto",
+      "THING RUNE"
     );
-    expect(quoteCheck.ok).toBe(true);
-    if (quoteCheck.ok) {
-      expect(quoteCheck.value.solvable).toBe(true);
+    expect(runicCheck.ok).toBe(true);
+    if (runicCheck.ok) {
+      expect(runicCheck.value.solvable).toBe(true);
+      expect(runicCheck.value.matched_cipher).toBe("runic");
+    }
+
+    const hexCheck = engine.verifyPuzzleSolvability(
+      "48 45 4C 4C 4F",
+      "auto",
+      "HELLO"
+    );
+    expect(hexCheck.ok).toBe(true);
+    if (hexCheck.ok) {
+      expect(hexCheck.value.solvable).toBe(true);
+      expect(hexCheck.value.matched_cipher).toBe("hex");
     }
 
     const numericOnly = engine.verifyPuzzleSolvability("12345", "caesar", "12345");
@@ -90,11 +157,17 @@ describe("eincryptor-core WASM engine", () => {
       expect(numericOnly.value.detected_shift).toBeNull();
     }
 
-    const mismatch = engine.verifyPuzzleSolvability("Clue: KHOOR", "caesar", "INVALID");
-    expect(mismatch.ok).toBe(true);
-    if (mismatch.ok) {
-      expect(mismatch.value.solvable).toBe(false);
-      expect(mismatch.value.detected_shift).toBeNull();
+    for (const [prompt, answer] of [
+      ["HELLO!", "HELLO"],
+      ["A B", "AB"],
+      ["123", "AB"],
+      ["480x49", "HI"],
+    ] as const) {
+      const check = engine.verifyPuzzleSolvability(prompt, "auto", answer);
+      expect(check.ok).toBe(true);
+      if (check.ok) {
+        expect(check.value.solvable).toBe(false);
+      }
     }
   });
 });

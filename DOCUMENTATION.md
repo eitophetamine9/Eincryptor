@@ -1,6 +1,6 @@
 # Eincryptor Technical Documentation
 
-This document describes the internal architecture, data flow, runtime boundaries, cryptographic algorithms, audio synthesis, security guardrails, offline caching, and verification pipelines of **Eincryptor**.
+This document describes the internal architecture, data flow, runtime boundaries, cryptographic algorithms, audio synthesis, background music controls, security guardrails, offline caching, and verification pipelines of **Eincryptor**.
 
 For a non-technical overview and quick-start guide, see [README.md](./README.md).
 
@@ -13,18 +13,19 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 ```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ Client (Next.js 15 App Router + React 19 + Tailwind CSS v4 + Motion)    │
-│                                                                         │
-│  Overview ── Cipher Lab ── Morse Tapper ── Visual Codes ── AI Grader    │
-│                 │               │               │              │        │
-│                 ▼               ▼               ▼              ▼        │
-│       src/lib/wasm-client.ts  morse-audio.ts  fingerspelling  fetch()   │
-│                 │               │                               │       │
-│                 ▼               ▼                               │       │
-│  /wasm/eincryptor_core_bg.wasm  Web Audio API                   │       │
-│       (cached by public/sw.js)  (650 Hz Sine CW)                │       │
-└─────────────────────────────────────────────────────────────────┼───────┘
-                                                                  │
-                                                POST /api/grade   ▼
+│  ├── BinaryPulseBackdrop (pure-CSS GPU opacity ambient binary matrix)   │
+│  ├── BgmController (lazy-loaded CC BY 4.0 detective noir loop + vol)    │
+│  └── Overview ── Cipher Lab ── Morse Tapper ── Visual Codes ── Grader   │
+│                     │               │               │            │      │
+│                     ▼               ▼               ▼            ▼      │
+│           src/lib/wasm-client.ts  morse-audio.ts  fingerspelling fetch  │
+│                     │               │                             │     │
+│                     ▼               ▼                             │     │
+│      /wasm/eincryptor_core_bg.wasm  Web Audio API                 │     │
+│           (cached by public/sw.js)  (650 Hz Sine CW)              │     │
+└───────────────────────────────────────────────────────────────────┼─────┘
+                                                                    │
+                                                  POST /api/grade   ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ Server (Next.js Node.js Route Handler — src/app/api/grade/route.ts)     │
 │                                                                         │
@@ -45,25 +46,26 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 
 | Path | Responsibility |
 | --- | --- |
-| `crates/eincryptor-core/` | Rust cryptographic core crate (`cdylib` + `rlib`) exporting WASM bindings via `wasm-bindgen` |
+| `crates/eincryptor-core/` | Rust cryptographic core crate (`cdylib` + `rlib`) exporting 22 WASM functions via `wasm-bindgen` |
 | `scripts/build-wasm.mjs` | Runs `wasm-pack build --target web --release`, strips generated `.gitignore`, copies `.wasm` to `public/wasm/` |
 | `src/wasm/` | Generated JS/TS bindings (`eincryptor_core.js`, `eincryptor_core.d.ts`) and release `.wasm` binary |
 | `src/lib/wasm-shared.ts` | Boundary-validated `EincryptorEngine` facade with `WasmResult<T>` discriminated union and Zod output parsing |
 | `src/lib/wasm-client.ts` | Idempotent browser singleton initializing `/wasm/eincryptor_core_bg.wasm` |
 | `src/lib/wasm-server.ts` | Idempotent Node.js singleton loading `src/wasm/eincryptor_core_bg.wasm` via `readFileSync` + `initSync` |
 | `src/lib/morse-audio.ts` | Web Audio API sine-wave CW synthesizer and cancellable ITU playback queue |
+| `src/lib/bgm-prefs.ts` | Volume clamping (`0..1`, default `0.35`) and safe `localStorage` persistence (`eincryptor-bgm-volume`) |
 | `src/lib/prompt-guard.ts` | Unicode NFKC normalization, control/format char stripping, XML delimiter escaping, hardened system messages, JSON output validator |
 | `src/lib/rate-limit.ts` | Bounded-memory fixed-window per-client rate limiter with expired-first then LRU eviction |
 | `src/lib/groq-client.ts` | Typed Groq chat completions client (`llama-3.3-70b-versatile`, `response_format: { type: "json_object" }`) |
 | `src/app/api/grade/route.ts` | `POST /api/grade` Node.js route handler orchestrating Stage 1 WASM + Stage 2 Groq |
 | `src/components/brand/` | `RaccoonBrandMark` (`16`/`32`/`64`/`512` PNG/SVG), `RaccoonAsciiHero`, and `RaccoonNavMonogram` (`RaccoonAsciiLogo.tsx`) |
-| `src/components/layout/` | `NavigationShell` (desktop top pill nav + mobile floating bottom pill nav) and `ObsidianCard` |
+| `src/components/layout/` | `NavigationShell`, `BinaryPulseBackdrop`, `BgmController`, and `ObsidianCard` |
 | `src/components/views/` | `OverviewView`, `CipherLabView`, `MorseTapperView`, `VisualCodesView`, `PuzzleGraderView` |
-| `src/data/` | Static reference tables (`fingerspelling.ts`, `morse-reference.ts`) cross-verified against Rust/WASM in tests |
-| `src/hooks/` | `useWasmEngine` (client WASM lifecycle) and `usePwaStatus` (SW registration, asset precache handshake, online/offline state) |
+| `src/data/` | Static reference tables (`fingerspelling.ts`, `morse-reference.ts`, `runes.ts`) cross-verified against Rust/WASM in tests |
+| `src/hooks/` | `useWasmEngine`, `usePwaStatus`, and `useDetectiveBgm` |
 | `src/types/` | Zod runtime schemas and inferred domain types (`cipher.ts`, `grader.ts`, `navigation.ts`) |
-| `public/` | `manifest.json`, `sw.js`, `favicon.ico`, `icons/` (transparent RGBA PNGs + SVGs), `wasm/eincryptor_core_bg.wasm` |
-| `tests/` | Vitest verification suites (`wasm.test.ts`, `fingerspelling.test.ts`, `morse-audio.test.ts`, `grade-api.test.ts`, `pwa.test.ts`) |
+| `public/` | `manifest.json`, `sw.js`, `favicon.ico`, `icons/`, `audio/detective-noir.mp3`, `wasm/eincryptor_core_bg.wasm` |
+| `tests/` | Vitest suites (`wasm.test.ts`, `fingerspelling.test.ts`, `morse-audio.test.ts`, `bgm.test.ts`, `grade-api.test.ts`, `pwa.test.ts`) |
 
 ---
 
@@ -72,101 +74,98 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 ### 3.1 Build & Optimization
 `crates/eincryptor-core/Cargo.toml` compiles with:
 - `crate-type = ["cdylib", "rlib"]` (`rlib` enables native `cargo test`; `cdylib` emits the WebAssembly module).
-- Release profile: `opt-level = "s"` and `lto = true` (`wasm-opt = false` in `package.metadata.wasm-pack.profile.release` for reproducible local/CI builds without external Binaryen downloads).
+- Release profile: `opt-level = "s"` and `lto = true` (`wasm-opt = false` in `package.metadata.wasm-pack.profile.release`).
 - `scripts/build-wasm.mjs` runs `wasm-pack build crates/eincryptor-core --target web --out-dir src/wasm --release` and mirrors `eincryptor_core_bg.wasm` into `public/wasm/eincryptor_core_bg.wasm`.
 
 ### 3.2 Exported WASM Functions (`crates/eincryptor-core/src/lib.rs`)
 
 | Export | Rust Signature | Behavior & Constraints |
 | --- | --- | --- |
-| `caesar_encode` | `(input: &str, shift: u8) -> Result<String, JsValue>` | Shifts ASCII `A-Z` / `a-z` forward by `shift` (`1..=25`), preserving case and non-letters. Rejects shifts outside `1..=25`. |
+| `caesar_encode` | `(input: &str, shift: u8) -> Result<String, JsValue>` | Shifts ASCII `A-Z` / `a-z` forward by `shift` (`1..=25`), preserving case and non-letters. |
 | `caesar_decode` | `(input: &str, shift: u8) -> Result<String, JsValue>` | Inverse Caesar shift (`26 - shift`), validated for `1..=25`. |
 | `atbash_transform` | `(input: &str) -> String` | Symmetric involution (`A<->Z`, `a<->z`), preserving case and non-letters. |
 | `base64_encode` | `(input: &str) -> String` | Standard RFC 4648 Base64 encoding of UTF-8 bytes. |
 | `base64_decode` | `(input: &str) -> Result<String, JsValue>` | Strips all whitespace, decodes Base64, validates UTF-8. |
 | `a1z26_encode` | `(input: &str) -> String` | Maps ASCII letters `A=1..Z=26`, joining letters with `-` and words with spaces. |
-| `a1z26_decode` | `(input: &str) -> Result<String, JsValue>` | Splits words on `/`, `\n`, or whitespace; tokens on `-` or `,`; requires ASCII digits in `1..=26`. Rejects empty/malformed separators (`---`, `-1`, `1.5`, `+1`, `8--5`). |
+| `a1z26_decode` | `(input: &str) -> Result<String, JsValue>` | Splits words on `/`, `\n`, or whitespace; tokens on `-` or `,`; requires ASCII digits in `1..=26`. |
 | `morse_encode` | `(input: &str) -> String` | Encodes ITU Morse (`A-Z`, `0-9`, punctuation), separating letters by `" "` and words by `" / "`. |
-| `morse_decode` | `(input: &str) -> Result<String, JsValue>` | Normalizes Unicode dots/dashes and triple-space word breaks; rejects unknown sequences or delimiter-only input (`"/"`). |
-| `braille_lookup` | `(bits: u8) -> char` | Direct 6-dot bitmask lookup (`0x00..=0x3F`, where Dot `n` = `1 << (n - 1)`). Returns `'\u{FFFD}'` for unmapped or `>= 64` values without masking. |
+| `morse_decode` | `(input: &str) -> Result<String, JsValue>` | Normalizes Unicode dots/dashes and triple-space word breaks; rejects unknown sequences or delimiter-only input. |
+| `braille_lookup` | `(bits: u8) -> char` | Direct 6-dot bitmask lookup (`0x00..=0x3F`, where Dot `n` = `1 << (n - 1)`). Returns `'\u{FFFD}'` for unmapped or `>= 64`. |
+| `runic_encode` | `(input: &str) -> String` | Maps Latin text to Elder Futhark Unicode runes (`U+16A0..=U+16DF`), collapsing digraphs `TH` -> `ᚦ` and `NG` -> `ᛜ`. |
+| `runic_decode` | `(input: &str) -> Result<String, JsValue>` | Decodes Elder Futhark runes (`ᚠ..ᛟ`, including variants `ᚻ`, `ᛋ`, `ᛝ`, `ᛇ` -> `EI`) to Latin uppercase; rejects non-runic text. |
+| `vigenere_encode` | `(input: &str, key: &str) -> Result<String, JsValue>` | Polyalphabetic shift advancing key index only on ASCII letters; requires at least one ASCII A–Z letter in `key`. |
+| `vigenere_decode` | `(input: &str, key: &str) -> Result<String, JsValue>` | Inverse Vigenère transform preserving case and punctuation. |
+| `hex_encode` | `(input: &str) -> String` | Space-separated uppercase UTF-8 hexadecimal bytes. |
+| `hex_decode` | `(input: &str) -> Result<String, JsValue>` | Tokenizes on whitespace/`:`/`-`, allows at most one leading `0x`/`0X` per token, requires even hex digits, validates UTF-8. |
+| `binary_encode` | `(input: &str) -> String` | Space-separated 8-bit zero-padded binary octets of UTF-8 bytes. |
+| `binary_decode` | `(input: &str) -> Result<String, JsValue>` | Accepts `'0'`, `'1'`, and whitespace; requires total bits divisible by 8 and valid UTF-8. |
+| `rail_fence_encode` | `(input: &str, rails: u8) -> Result<String, JsValue>` | Zig-zag transposition across `2..=10` rails over UTF-8 `Vec<char>`. |
+| `rail_fence_decode` | `(input: &str, rails: u8) -> Result<String, JsValue>` | Reconstructs zig-zag rail lengths and reads original Unicode character order (`2..=10` rails). |
+| `rot47_transform` | `(input: &str) -> String` | Symmetric involution rotating printable ASCII `33..=126` (`'!'..='~'`) by 47. |
 | `verify_puzzle_solvability` | `(prompt: &str, cipher: &str, answer: &str) -> Result<JsValue, JsValue>` | Serializes `SolvabilityResult` via `serde-wasm-bindgen`. |
 
 ### 3.3 Solvability Engine (`crates/eincryptor-core/src/solvability.rs`)
-1. **Candidate Extraction**: Extracts candidate ciphertexts from `prompt`: full trimmed prompt, each line, substrings after every `:` delimiter (supporting timestamps such as `12:30 - Clue: ...`), `"..."` / `` `...` `` spans, and `'...'` spans while skipping intra-word apostrophes in contractions (e.g., `Don't`).
-2. **Cipher Execution**: Dispatches to `caesar` (sweeping `1..=25`), `atbash`, `base64`, `a1z26`, `morse`, `braille` (Unicode `U+2800..=U+283F`), or `auto` (ordered: `base64 -> morse -> a1z26 -> braille -> atbash -> caesar`).
+1. **Candidate Extraction**: Extracts candidate ciphertexts from `prompt`: full trimmed prompt, each line, substrings after every `:` delimiter, `"..."` / `` `...` `` spans, and `'...'` spans while skipping intra-word apostrophes in contractions.
+2. **Cipher Execution**: Supports explicit `caesar`, `atbash`, `base64`, `a1z26`, `morse`, `braille`, `runic`, `hex`, `binary`, `rot47`, `railfence` (`2..=10` rails), and `auto` (ordered: `runic -> binary -> hex -> base64 -> morse -> a1z26 -> braille -> atbash -> caesar -> rot47 -> railfence`).
 3. **False-Positive Protection**:
-   - `caesar` and `atbash` require at least one ASCII alphabetic character and `decoded != candidate`, rejecting digit-only invariance (e.g., `"12345"`).
-   - Loose comparison preserves non-ASCII codepoints (`!ch.is_ascii()`) so emoji or accented expected answers never falsely match stripped ASCII text.
+   - `caesar` and `atbash` require at least one ASCII alphabetic character and `decoded != candidate`.
+   - `rot47` requires strict normalized equality (`normalize(&decoded) == norm_answer`) so punctuation-mapped ASCII symbols never vanish under loose normalization.
+   - `railfence` skips already-matching plaintexts (`answers_match(candidate, expected)`) and requires actual alphanumeric character reordering (`compact_decoded != compact_candidate`).
+   - Loose comparison preserves non-ASCII codepoints (`!ch.is_ascii()`).
 
 ### 3.4 TypeScript Boundary Discipline (`src/lib/wasm-shared.ts`)
-JavaScript `number` arguments crossing into Rust `u8` WASM parameters truncate modulo 256 (`val & 0xFF`). To prevent silent aliasing (such as `shift = 257` becoming `1` or `bits = 65` becoming `1`):
-- `caesarEncode` and `caesarDecode` enforce `Number.isInteger(shift) && shift >= 1 && shift <= 25` prior to WASM invocation.
+JavaScript `number` arguments crossing into Rust `u8` WASM parameters truncate modulo 256. To prevent silent aliasing:
+- `caesarEncode` / `caesarDecode` enforce `Number.isInteger(shift) && shift >= 1 && shift <= 25`.
 - `brailleLookup` enforces `Number.isInteger(bits) && bits >= 0 && bits <= 63`, returning `"\uFFFD"` otherwise.
-- `verifyPuzzleSolvability` validates `cipher` with `CipherIdSchema` and parses the raw `serde-wasm-bindgen` return value through `SolvabilityResultSchema`, normalizing Rust `Option<u8>::None` (`undefined`) into canonical `number | null`.
-- `createEngine()` guards against uninitialized invocation before `init()` / `initSync()`.
+- `railFenceEncode` / `railFenceDecode` enforce `Number.isInteger(rails) && rails >= 2 && rails <= 10`.
+- `verifyPuzzleSolvability` validates `cipher` with `CipherIdSchema` and parses output through `SolvabilityResultSchema` (normalizing `Option<u8>::None` to `null`).
 
 ---
 
-## 4. Web Audio Morse Synthesizer (`src/lib/morse-audio.ts`)
+## 4. Audio Subsystems (Morse CW Synth & Detective Noir BGM)
 
-- **Waveform**: Pure sine wave (`OscillatorNode.type = "sine"`), default `650 Hz` (UI range `400–900 Hz`, synth bounds `300–1200 Hz`), shaped with an exponential `GainNode` ramp (`0.0001 -> 0.22` over `8 ms` attack, `10 ms` release) to eliminate DC clicks.
-- **Tap Detection (`MorseTapperView.tsx`)**:
-  - Hold duration measured with `performance.now()` on pointer (`onPointerDown` / `onPointerUp`) and keyboard (`Space` / `Enter`).
-  - `duration <= 180 ms` (`MORSE_DASH_THRESHOLD_MS`) emits `.`; `duration > 180 ms` emits `-`.
-  - Idle silence of `650 ms` (`MORSE_LETTER_GAP_MS`) commits the pending symbol into the sequence.
-  - State `{ sequence, pending }` is stored as a single atomic `MorseBufferState` object so React StrictMode double-invoked updaters never duplicate tapped letters.
-  - `onPointerCancel` and `onBlur` abort active tones cleanly without emitting spurious symbols.
-- **ITU Playback Queue**:
-  - Encodes exact ITU spacing: `1` unit intra-character, `3` units inter-letter, `7` units inter-word (`/`).
-  - Stores every scheduled `{ osc, gain }` pair in `scheduledTones`; `stopQueue()`, `setMuted(true)`, and `dispose()` immediately cancel and disconnect all scheduled oscillators and clear pending visual timeouts.
+### 4.1 Web Audio Morse Synthesizer (`src/lib/morse-audio.ts`)
+- Pure sine wave (`OscillatorNode.type = "sine"`), default `650 Hz` (UI range `400–900 Hz`, synth bounds `300–1200 Hz`), shaped with exponential `GainNode` ramps (`8 ms` attack, `10 ms` release).
+- `MorseTapperView.tsx`: `<= 180 ms` (`MORSE_DASH_THRESHOLD_MS`) emits `.`; `> 180 ms` emits `-`; `650 ms` idle silence (`MORSE_LETTER_GAP_MS`) commits the pending symbol via atomic `MorseBufferState`.
+- Playback queue enforces ITU spacing (`1` intra-character, `3` inter-letter, `7` inter-word) and tracks all scheduled `{ osc, gain }` pairs for immediate cancellation on `stopQueue()`, `setMuted(true)`, or `dispose()`.
+
+### 4.2 Detective Noir BGM (`src/lib/bgm-prefs.ts`, `src/hooks/useDetectiveBgm.ts`, `src/components/layout/BgmController.tsx`)
+- Asset: `public/audio/detective-noir.mp3` (*"Night on the Docks - Sax"* by Kevin MacLeod, `incompetech.com`, CC BY 4.0). Intentionally excluded from Service Worker `PRECACHE_URLS` and bypassed in `public/sw.js` so HTTP 206 range requests stream cleanly on demand.
+- `useDetectiveBgm` guards `typeof Audio === "undefined"`, creates `new Audio()` before assigning `preload = "none"`, `loop = true`, `volume`, and `src`, recovers from load errors via `audio.load()`, ignores `AbortError`, and cleans up with `removeAttribute("src"); audio.load()` on unmount.
+- `BgmController` renders a header Play/Pause toggle and volume popover (`fixed inset-x-4 top-16` on narrow mobile screens, anchored `sm:absolute sm:right-0 sm:w-64` on `>= 640px`), restores focus to the trigger on `Escape`, auto-unmutes when pressing Play at `0%`, and persists clamped `[0, 1]` volume in `localStorage` (`eincryptor-bgm-volume`, default `0.35`).
 
 ---
 
-## 5. Visual Codes (`src/components/views/VisualCodesView.tsx`)
+## 5. Visual Codes & Ambient UI
 
-### 5.1 6-Dot Braille Bitmask Matrix
-- Layout follows standard Braille cell numbering: left column dots `1` (`0x01`), `2` (`0x02`), `3` (`0x04`); right column dots `4` (`0x08`), `5` (`0x10`), `6` (`0x20`).
-- Toggling any dot XORs its bit (`bits ^ bit`) and resolves the character live through `engine.brailleLookup(bits)` alongside the Unicode Braille glyph (`String.fromCodePoint(0x2800 + (bits & 0x3f))`).
-
-### 5.2 ASL & FSL Fingerspelling (`src/data/fingerspelling.ts`)
-- `SIGN_ALPHABET` encodes 28 finger-posture records (`thumb`, `index`, `middle`, `ring`, `pinky` states + optional motion cue `arc | wave | trace | tilt`), rendered into monochrome geometric SVGs by `HandGlyph.tsx`.
-- `getAlphabetForVariant("asl")` returns the 26 standard English ASL letters; `getAlphabetForVariant("fsl")` includes Filipino Sign Language `Ñ` and the `NG` digraph with regional cues.
-- `tokenizeForFingerspelling` normalizes input with `.normalize("NFC").toUpperCase()` so decomposed `N\u0303` sequences (common on macOS/iOS) map accurately to `Ñ`, and greedily matches `NG` in FSL mode.
+- **6-Dot Braille Pad (`VisualCodesView.tsx`)**: Computes the 6-bit mask (`0x00..=0x3F`) and resolves Grade 1 characters live via Rust/WASM `brailleLookup`.
+- **ASL / FSL Fingerspelling (`src/data/fingerspelling.ts`, `HandGlyph.tsx`)**: 26-letter ASL and 28-glyph FSL (including NFC-normalized `Ñ` and greedy `NG` digraph matching) rendered as monochrome geometric SVGs.
+- **Ambient Binary Pulse (`BinaryPulseBackdrop.tsx`, `src/app/globals.css`)**: 18 fixed `pointer-events-none` binary glyphs animated solely via CSS `@keyframes binaryPulse` (`opacity: 0.015 <-> 0.13`), freezing statically at `opacity: 0.045` under `@media (prefers-reduced-motion: reduce)`.
 
 ---
 
 ## 6. Hybrid AI Puzzle Grader & Prompt Guard (`/api/grade`)
 
-### 6.1 Request Lifecycle (`src/app/api/grade/route.ts`)
-1. **Media Type Gate**: Rejects requests whose `Content-Type` does not start with `application/json` with HTTP `415` (blocks CORS-safelisted `text/plain` cross-origin POSTs).
-2. **Client Identification & Rate Limiting (`src/lib/rate-limit.ts`)**: Extracts platform-trusted IP (`cf-connecting-ip`, `x-vercel-forwarded-for`, `x-real-ip`, or rightmost `x-forwarded-for`), truncates to `64` chars, and enforces a fixed window of `20` requests per `60,000 ms`. The in-memory `Map` is capped at `1,000` tracked clients using expired-first pruning followed by LRU eviction.
-3. **Bounded Stream Reader**: Checks `Content-Length` upfront and reads `request.body.getReader()` incrementally, cancelling the stream and returning HTTP `413` immediately if bytes exceed `8,192`.
-4. **Schema Validation (`src/types/grader.ts`)**: `GradeRequestSchema` enforces `prompt` (`1..1500` chars), `answer` (`1..200` chars), and `cipher` (`CipherIdSchema`).
-5. **Stage 1 — Deterministic WASM Proof**: Calls `getServerEngine().verifyPuzzleSolvability(...)` before any AI logic runs.
-6. **Layer 1 Prompt Guard (`src/lib/prompt-guard.ts`)**:
-   - Applies `.normalize("NFKC")` and strips Unicode `[\p{Cf}\p{Cc}]` (preserving `\t` and `\n`) **before** evaluating regex guards, neutralizing `\x00` smuggling, zero-width spaces, soft hyphens, bidi overrides, and fullwidth characters.
-   - Rejects prompt-injection attempts, XML tag breakouts, roleplay directives, and non-crypto coding/general-chat prompts immediately with HTTP `200` and the canonical out-of-scope refusal JSON without invoking Groq.
-7. **Stage 2 — Guarded Llama 3.3 Call (`src/lib/groq-client.ts`)**:
-   - Wraps sanitized, `<`/`>`-escaped untrusted input in `<puzzle_submission>...</puzzle_submission>` and trusted WASM metadata in `<deterministic_proof>...</deterministic_proof>`.
-   - Calls `https://api.groq.com/openai/v1/chat/completions` (`model: "llama-3.3-70b-versatile"`, `temperature: 0.2`, `max_tokens: 512`, `response_format: { type: "json_object" }`, 15-second `AbortSignal.timeout`).
-   - Returns HTTP `503` alongside the completed Stage 1 `solvability` object when `GROQ_API_KEY` is unset.
-8. **Layer 3 Server-Side Schema Enforcement (`validateGroqVerdictJson`)**:
-   - Parses JSON strictly, normalizes any `in_scope: false` into the exact refusal shape (`fairness_score: null`, `difficulty: null`, `hints: []`), clamps `fairness_score` to `0..100`, verifies `difficulty` against `DifficultyTierSchema`, and requires exactly `3` non-empty hints.
-
-### 6.2 Client Request Safety (`PuzzleGraderView.tsx`)
-Uses an `AbortController` paired with a monotonic `requestSeqRef` counter to cancel in-flight requests on re-submit, preset switch, or unmount, and handles non-JSON upstream error responses cleanly without misclassifying them as offline failures.
+1. **Media Type Gate**: Enforces `Content-Type: application/json` (HTTP `415` otherwise).
+2. **Rate Limiter (`src/lib/rate-limit.ts`)**: Per-client fixed window (`20` requests / `60,000 ms`), capped at `1,000` keys with expired-first then LRU eviction and `64`-char client key truncation.
+3. **Bounded Stream Reader**: Checks `Content-Length` upfront and aborts `request.body.getReader()` past `8,192` bytes (HTTP `413`).
+4. **Schema Validation (`src/types/grader.ts`)**: Enforces `prompt` (`1..1500` chars), `answer` (`1..200` chars), and `cipher` (`CipherIdSchema`).
+5. **Stage 1 — Rust/WASM Proof**: Calls `getServerEngine().verifyPuzzleSolvability(...)` first.
+6. **Layer 1 Prompt Guard (`src/lib/prompt-guard.ts`)**: Normalizes with `NFKC` and strips `[\p{Cf}\p{Cc}]` (preserving `\t`/`\n`) before checking injection/off-topic patterns.
+7. **Stage 2 — Guarded Llama 3.3 (`src/lib/groq-client.ts`)**: Wraps sanitized `<`/`>`-escaped input in `<puzzle_submission>...</puzzle_submission>` and trusted WASM proof in `<deterministic_proof>...</deterministic_proof>`, calling `llama-3.3-70b-versatile` (`temperature: 0.2`, `max_tokens: 512`, `response_format: { type: "json_object" }`, 15s timeout). Returns HTTP `503` alongside Stage 1 proof when `GROQ_API_KEY` is unset.
+8. **Layer 3 Output Validator (`validateGroqVerdictJson`)**: Enforces strict `in_scope` discriminated union, exact out-of-scope refusal shape, clamped `0..100` score, valid difficulty tier, and exactly `3` non-empty hints.
 
 ---
 
-## 7. Brand Assets, Responsive Sizing & Offline PWA
+## 7. Brand Assets & Offline PWA
 
-- **Icon Pipeline**: Transparent RGBA `512x512` (`icon-512.png`) and scaled transparent PNGs (`16`, `32`, `64`, `192`), full-bleed dark-emerald maskable `512x512` (`icon-maskable-512.png`), `180x180` Apple touch icon (`apple-touch-icon.png`), dual-entry `public/favicon.ico` (`16x16` + `32x32`), and scalable vector SVGs (`icon.svg`, `icon-maskable.svg`).
-- **`RaccoonBrandMark` (`src/components/brand/RaccoonBrandMark.tsx`)**: Renders `16`, `32`, `64`, or `512` px variants using `next/image` with `unoptimized` (serving directly from Service Worker cache offline), preserving `1:1` aspect ratio (`aspect-square`), class-based light/dark theming (`@custom-variant dark (&:where(.dark, .dark *));` in `src/app/globals.css`), and clean ARIA semantics.
+- **Icons**: Transparent RGBA PNGs (`16`, `32`, `64`, `192`, `512`), maskable `512×512` (`icon-maskable-512.png`), `180×180` Apple touch icon, dual-entry `public/favicon.ico`, and scalable SVGs (`icon.svg`, `icon-maskable.svg`).
+- **`RaccoonBrandMark`**: Renders `16`, `32`, `64`, or `512` px variants via `next/image` (`unoptimized`), `aspect-square`, and class-based dark mode (`@custom-variant dark (&:where(.dark, .dark *));`).
 - **Service Worker (`public/sw.js`, cache `eincryptor-shell-v3`)**:
-  - `install`: Precaches `PRECACHE_URLS` (`/`, `/favicon.ico`, `/manifest.json`, `/wasm/eincryptor_core_bg.wasm`, and the 8 core `/icons/*` PNG/SVG assets), then parses `/` HTML and linked CSS to precache all `/_next/static/` JS chunks, CSS bundles, and self-hosted `.woff2` fonts on first visit.
-  - `activate`: Deletes obsolete caches (`key !== CACHE_NAME`) and claims clients.
-  - `message`: Accepts `CACHE_ASSETS` lists of `/_next/static/` paths discovered via `performance.getEntriesByType("resource")` in `usePwaStatus`.
-  - `fetch`: Bypasses non-GET requests, cross-origin URLs, and `/api/*`. Serves cached WASM/icons/manifest (with `{ ignoreSearch: true }`) and `/_next/static/*` cache-first; uses network-first with cached fallback for navigations. All writes check `status === 200 && type === "basic"` and execute inside `event.waitUntil(...catch(() => {}))`.
+  - `install`: Precaches `PRECACHE_URLS` (`/`, `/favicon.ico`, `/manifest.json`, `/wasm/eincryptor_core_bg.wasm`, and the 8 core `/icons/*` PNG/SVG assets), plus `/_next/static/` JS chunks, CSS bundles, and `.woff2` fonts discovered from `/` HTML/CSS.
+  - `activate`: Deletes obsolete cache versions and claims clients.
+  - `message`: Accepts `CACHE_ASSETS` lists from `usePwaStatus`.
+  - `fetch`: Bypasses non-GET requests, cross-origin URLs, `/api/*`, and `/audio/*`; serves cached assets cache-first (`{ ignoreSearch: true }` for non-hashed precached paths) and navigations network-first with cached fallback, guarding writes with `status === 200 && type === "basic"` inside `event.waitUntil`.
 
 ---
 
@@ -176,9 +175,10 @@ Automated checks enforce strict TypeScript (`strict: true`, `noUncheckedIndexedA
 
 | Suite | Command | Coverage |
 | --- | --- | --- |
-| Rust Unit Tests | `npm run test:rust` | 19 tests across Caesar, Atbash, Base64, A1Z26, Morse, Braille, and Solvability |
-| WASM Bridge | `npm test` (`tests/wasm.test.ts`) | 7 tests including `u8` truncation guards (`257`, `-255`, `1.5`, `NaN`) and Braille range guards |
-| Visual & Morse Data | `npm test` (`tests/fingerspelling.test.ts`) | 3 tests verifying ASL/FSL counts, `NG` digraph, NFD `Ñ`, and 1:1 Braille/Morse WASM parity |
-| Web Audio Synth | `npm test` (`tests/morse-audio.test.ts`) | 2 tests verifying ITU 7-unit word gaps and immediate oscillator cancellation on stop/mute |
-| Grader & Prompt Guard | `npm test` (`tests/grade-api.test.ts`) | 9 tests covering 415/413/400/503, streaming abort, control/Unicode/XML smuggling, rate-limit cap, Groq JSON validation |
-| PWA & Service Worker | `npm test` (`tests/pwa.test.ts`) | 3 tests verifying PNG IHDR/IDAT alpha transparency, `favicon.ico` header, and Node `vm` SW install/activate/offline/206/quota flows |
+| Rust Unit Tests | `npm run test:rust` | 31 tests across all 11 codecs, Braille, and Solvability |
+| WASM Bridge | `npm test` (`tests/wasm.test.ts`) | 9 tests including `u8` shift/rail/Braille guards, Runic keypad parity, and solvability |
+| Visual & Morse Data | `npm test` (`tests/fingerspelling.test.ts`) | 3 tests verifying ASL/FSL counts, `NG` digraph, NFD `Ñ`, and Braille/Morse WASM parity |
+| Web Audio Synth | `npm test` (`tests/morse-audio.test.ts`) | 2 tests verifying ITU 7-unit word gaps and immediate oscillator cancellation |
+| Detective BGM | `npm test` (`tests/bgm.test.ts`) | 3 tests verifying volume clamping, blank/throwing `localStorage`, and MP3 ID3/sync header |
+| Grader & Prompt Guard | `npm test` (`tests/grade-api.test.ts`) | 9 tests covering 415/413/400/503, streaming abort, smuggling, rate-limit cap, Groq JSON validation |
+| PWA & Service Worker | `npm test` (`tests/pwa.test.ts`) | 3 tests verifying PNG IHDR/IDAT alpha transparency, `favicon.ico`, and Node `vm` SW lifecycle/offline flows |

@@ -30,11 +30,16 @@ const CIPHER_SELECT_OPTIONS: readonly {
 }[] = [
   { id: "auto", label: "Auto-Detect Cipher" },
   { id: "caesar", label: "Caesar" },
+  { id: "runic", label: "Runic (Elder Futhark)" },
   { id: "atbash", label: "Atbash" },
   { id: "base64", label: "Base64" },
   { id: "a1z26", label: "A1Z26" },
   { id: "morse", label: "Morse" },
   { id: "braille", label: "Braille" },
+  { id: "hex", label: "Hexadecimal" },
+  { id: "binary", label: "Binary (8-bit)" },
+  { id: "railfence", label: "Rail Fence" },
+  { id: "rot47", label: "ROT47" },
 ];
 
 const PRESETS: readonly {
@@ -48,6 +53,12 @@ const PRESETS: readonly {
     prompt: "Intercepted terminal note (shifted by three steps): KHOOR ZRUOG",
     cipher: "caesar",
     answer: "HELLO WORLD",
+  },
+  {
+    label: "Runic Tablet",
+    prompt: "Carved Elder Futhark inscription: ᚦᛁᛜ ᚱᚢᚾᛖ",
+    cipher: "runic",
+    answer: "THING RUNE",
   },
   {
     label: "Morse Beacon",
