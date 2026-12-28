@@ -30,7 +30,7 @@ Instead of asking an AI to guess cipher letters (which AIs frequently get wrong)
 
 ## What You Can Do
 
-- **Cipher Lab** — Instantly encode or decode classic ARG ciphers (**Caesar** shifts 1–25 with a one-click "All 25 Shifts" viewer, **Atbash**, **Base64**, **A1Z26**, and **Morse Code**).
+- **Cipher Lab (11 Deterministic Codecs)** — Encode or decode classic ARG ciphers locally: **Caesar** (shifts 1–25 + one-click "All 25 Shifts" sweep), **Elder Futhark Runic** (with a 24-rune keypad), **Vigenère** (custom keyword), **Atbash**, **Base64**, **A1Z26**, **Morse Code**, **Hexadecimal**, **8-Bit Binary**, **Rail Fence** (2–10 rails), and **ROT47**.
 - **Morse Tapper** — Tap out dots and dashes with your finger, mouse, or spacebar (short tap = dot, long press = dash). Hear real radio-style audio tones, play back sequences, or learn from the interactive A–Z / 0–9 cheat sheet.
 - **Visual Codes** —
   - **6-Dot Braille Pad**: Tap raised dots to see which letter they form and build whole Braille words.
@@ -38,6 +38,7 @@ Instead of asking an AI to guess cipher letters (which AIs frequently get wrong)
 - **AI Puzzle Grader** — Paste a puzzle you wrote along with its expected answer:
   1. First, the local Rust engine mathematically checks whether your cipher actually decodes to your answer.
   2. Next, a cryptography-focused AI reviewer (**Llama 3.3 70B via Groq**) grades how fair your clues are (0–100), rates the difficulty, and writes **3 progressive hints** you can reveal one by one.
+- **Detective Noir Ambience** — Toggle optional smoky detective-noir background music right from the top bar with an adjustable volume slider (`0%–100%`) that remembers your preferred level.
 - **Works Offline** — Install Eincryptor to your home screen; Cipher Lab, Morse Tapper, Braille, and ASL/FSL continue working offline.
 
 ## Quick Start
@@ -76,7 +77,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-> **No Groq key yet?** Everything else—Cipher Lab, Morse Tapper, 6-Dot Braille, ASL/FSL Fingerspelling, and Stage 1 deterministic puzzle verification—still works out of the box.
+> **No Groq key yet?** Everything else—all 11 Cipher Lab codecs, Morse Tapper, 6-Dot Braille, ASL/FSL Fingerspelling, Detective BGM, and Stage 1 deterministic puzzle verification—still works out of the box.
 
 ## Everyday Commands
 
@@ -93,10 +94,11 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Going Deeper
 
-- **[DOCUMENTATION.md](./DOCUMENTATION.md)** — Full technical reference explaining the Rust/WASM ABI, cipher & solvability algorithms, Web Audio scheduling, prompt-guard security layers, and offline Service Worker architecture.
+- **[DOCUMENTATION.md](./DOCUMENTATION.md)** — Full technical reference explaining the Rust/WASM ABI, all 11 cipher & solvability algorithms, Web Audio & BGM controls, prompt-guard security layers, and offline Service Worker architecture.
 - **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** — High-level module boundaries and system diagram.
 - **[SECURITY.md](./SECURITY.md)** — Multi-layer prompt guard policy, rate limiting, and audit checklist.
 
-## License
+## Credits & License
 
-Released under the [MIT License](./LICENSE). Copyright © 2026 `eitophetamine9`.
+- **Code:** Released under the [MIT License](./LICENSE). Copyright © 2026 `eitophetamine9`.
+- **Background Music:** *"Night on the Docks - Sax"* by Kevin MacLeod ([incompetech.com](https://incompetech.com/)), licensed under [Creative Commons: By Attribution 4.0 License (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
