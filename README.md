@@ -16,7 +16,11 @@
     <a href="https://console.groq.com/docs/models"><img src="https://img.shields.io/badge/Groq-Llama_3.3_70B-0a0a0a?style=flat-square&logo=meta&logoColor=white" alt="Groq Llama 3.3 70B" /></a>
     <a href="https://zod.dev/"><img src="https://img.shields.io/badge/Zod-Schema_Validation-0a0a0a?style=flat-square&logo=zod&logoColor=3E67B1" alt="Zod" /></a>
     <a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest-Tested-0a0a0a?style=flat-square&logo=vitest&logoColor=6E9F18" alt="Vitest" /></a>
+    <a href="https://workers.cloudflare.com/"><img src="https://img.shields.io/badge/Cloudflare_Workers-vinext-0a0a0a?style=flat-square&logo=cloudflare&logoColor=F38020" alt="Cloudflare Workers" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-4ade80?style=flat-square&labelColor=0a0a0a" alt="MIT License" /></a>
+  </p>
+  <p>
+    <a href="https://eincryptor.phtmn.workers.dev"><strong>Live App: eincryptor.phtmn.workers.dev</strong></a>
   </p>
 </div>
 
@@ -38,7 +42,7 @@ Instead of asking an AI to guess cipher letters (which AIs frequently get wrong)
 - **AI Puzzle Grader** — Paste a puzzle you wrote along with its expected answer:
   1. First, the local Rust engine mathematically checks whether your cipher actually decodes to your answer.
   2. Next, a cryptography-focused AI reviewer (**Llama 3.3 70B via Groq**) grades how fair your clues are (0–100), rates the difficulty, and writes **3 progressive hints** you can reveal one by one.
-- **Interactive Walkthrough Tour** — Tap **Tour** in the header (or on the home screen) for a live 8-step guided walkthrough that switches tabs and demonstrates every cipher family, Morse tapping, Braille, ASL/FSL, and the AI Grader.
+- **Interactive Walkthrough Tour** — Opens automatically on your first visit (and is always reachable via **Tour** in the header or home screen) for a live 8-step guided walkthrough that switches tabs and demonstrates every cipher family, Morse tapping, Braille, ASL/FSL, and the AI Grader.
 - **Detective Noir Ambience** — Toggle optional smoky detective-noir background music right from the top bar with an adjustable volume slider (`0%–100%`) that remembers your preferred level.
 - **Works Offline** — Install Eincryptor to your home screen; Cipher Lab, Morse Tapper, Braille, and ASL/FSL continue working offline.
 
@@ -84,14 +88,26 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Start the local development server at `http://localhost:3000` |
-| `npm run build` | Build the production app |
-| `npm run start` | Run the production build locally |
+| `npm run dev` | Start the local Next.js development server at `http://localhost:3000` |
+| `npm run build` | Build the Next.js production app |
+| `npm run start` | Run the Next.js production build locally |
+| `npm run dev:vinext` | Run the Vite/Vinext dev server (`http://localhost:3001`) |
+| `npm run build:vinext` | Build the Cloudflare Workers bundle and static assets via Vite + `@cloudflare/vite-plugin` |
+| `npm run start:vinext` | Preview the built Cloudflare Worker locally (`vite preview`) |
+| `npm run deploy:vinext` | Build and deploy to Cloudflare Workers |
 | `npm run build:wasm` | Recompile the Rust cipher core into WebAssembly |
 | `npm test` | Run the JavaScript/TypeScript test suite |
 | `npm run test:rust` | Run the Rust cipher unit tests |
 | `npm run test:all` | Run Rust tests, TypeScript checks, and Vitest together |
 | `npm run lint` | Run ESLint code checks |
+
+## Deploying on Cloudflare Workers
+
+Eincryptor deploys natively to **Cloudflare Workers** (`https://eincryptor.phtmn.workers.dev`) using [`vinext`](https://github.com/cloudflare/vinext), `@cloudflare/vite-plugin`, and Cloudflare Workers Builds on every push to `main`:
+
+- **Build command:** `npm run build:vinext`
+- **Deploy command:** `npx cf deploy --prebuilt --force`
+- **Required Secret (for Stage 2 AI Grading):** Add `GROQ_API_KEY` under **Workers & Pages → `eincryptor` → Settings → Variables and Secrets** (Type: **Secret**). Stage 1 deterministic Rust/WASM solvability runs on Cloudflare Workers even without `GROQ_API_KEY`.
 
 ## Going Deeper
 
