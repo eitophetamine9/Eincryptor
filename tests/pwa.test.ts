@@ -1,40 +1,252 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 const ManifestSchema = z.object({
+  id: z.literal("/"),
   name: z.string().min(1),
   short_name: z.string().min(1),
   start_url: z.literal("/"),
   display: z.literal("standalone"),
   background_color: z.literal("#000000"),
   theme_color: z.literal("#000000"),
-  icons: z.array(
-    z.object({
-      src: z.string().startsWith("/"),
-      type: z.string().min(1),
-    })
-  ).min(1),
+  icons: z
+    .array(
+      z.object({
+        src: z.string().startsWith("/"),
+        sizes: z.string().min(1),
+        type: z.string().min(1),
+        purpose: z.string().min(1),
+      })
+    )
+    .min(3),
 });
 
-describe("PWA manifest and offline service worker", () => {
+function readPngDimensions(filePath: string): { width: number; height: number } {
+  const buf = readFileSync(filePath);
+  const sig = buf.subarray(0, 8);
+  expect(sig.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))).toBe(true);
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+  };
+}
+
+function createSwHarness(options?: { quotaExceeded?: boolean }) {
+  const cacheMap = new Map<string, Response>();
+  const listeners = new Map<string, ((event: unknown) => void)[]>();
+  const waitUntilPromises: Promise<unknown>[] = [];
+
+  const mockCache = {
+    addAll: async (urls: string[]) => {
+      for (const url of urls) {
+        const resp = await mockFetch(url);
+        cacheMap.set(url, resp);
+      }
+    },
+    put: async (key: string | Request, value: Response) => {
+      if (options?.quotaExceeded) {
+        throw new Error("QuotaExceededError");
+      }
+      if (value.status === 206) {
+        throw new TypeError("Partial response (status code 206) is unsupported");
+      }
+      const keyStr = typeof key === "string" ? key : new URL(key.url).pathname;
+      cacheMap.set(keyStr, value);
+    },
+    match: async (
+      req: string | Request,
+      matchOptions?: { ignoreSearch?: boolean }
+    ) => {
+      const rawUrl = typeof req === "string" ? req : req.url;
+      const parsed = new URL(rawUrl, "http://localhost:3000");
+      const lookupKey = matchOptions?.ignoreSearch
+        ? parsed.pathname
+        : `${parsed.pathname}${parsed.search}`;
+      return cacheMap.get(lookupKey) ?? cacheMap.get(parsed.pathname);
+    },
+  };
+
+  let offline = false;
+  let nextResponseStatus = 200;
+
+  async function mockFetch(input: string | Request): Promise<Response> {
+    if (offline) {
+      throw new TypeError("Failed to fetch");
+    }
+    const rawUrl = typeof input === "string" ? input : input.url;
+    const pathname = new URL(rawUrl, "http://localhost:3000").pathname;
+
+    let body = "asset-bytes";
+    if (pathname === "/") {
+      body =
+        '<html><head><link rel="stylesheet" href="/_next/static/css/app.css"></head><script src="/_next/static/chunks/main.js"></script></html>';
+    } else if (pathname === "/_next/static/css/app.css") {
+      body = 'body { src: url("/_next/static/media/inter.woff2"); }';
+    }
+
+    const resp = new Response(body, { status: nextResponseStatus });
+    Object.defineProperty(resp, "type", { value: "basic" });
+    return resp;
+  }
+
+  const sandbox = {
+    self: {
+      location: { origin: "http://localhost:3000" },
+      addEventListener: (name: string, fn: (event: unknown) => void) => {
+        const list = listeners.get(name) ?? [];
+        list.push(fn);
+        listeners.set(name, list);
+      },
+      skipWaiting: () => Promise.resolve(),
+      clients: { claim: () => Promise.resolve() },
+    },
+    caches: {
+      open: async () => mockCache,
+      match: mockCache.match,
+      keys: async () => ["eincryptor-shell-v2"],
+      delete: async () => true,
+    },
+    fetch: mockFetch,
+    URL,
+    Response,
+    Request,
+    Set,
+    Array,
+    Promise,
+  };
+
+  const swCode = readFileSync(
+    path.join(process.cwd(), "public", "sw.js"),
+    "utf8"
+  );
+  vm.runInNewContext(swCode, sandbox);
+
+  return {
+    cacheMap,
+    waitUntilPromises,
+    setOffline: (value: boolean) => {
+      offline = value;
+    },
+    setNextStatus: (status: number) => {
+      nextResponseStatus = status;
+    },
+    dispatchInstall: async () => {
+      const fns = listeners.get("install") ?? [];
+      for (const fn of fns) {
+        let pending: Promise<unknown> = Promise.resolve();
+        fn({
+          waitUntil: (p: Promise<unknown>) => {
+            pending = p;
+          },
+        });
+        await pending;
+      }
+    },
+    dispatchFetch: async (request: Request): Promise<Response | undefined> => {
+      const fns = listeners.get("fetch") ?? [];
+      let responsePromise: Promise<Response> | undefined;
+      for (const fn of fns) {
+        fn({
+          request,
+          respondWith: (p: Promise<Response>) => {
+            responsePromise = p;
+          },
+          waitUntil: (p: Promise<unknown>) => {
+            waitUntilPromises.push(p);
+          },
+        });
+      }
+      const res = responsePromise ? await responsePromise : undefined;
+      await Promise.all(waitUntilPromises);
+      return res;
+    },
+  };
+}
+
+describe("PWA manifest, icons, and offline service worker", () => {
   const publicDir = path.join(process.cwd(), "public");
 
-  it("provides a valid obsidian web manifest with existing icon files", () => {
+  it("provides installable PNG + SVG icons with valid dimensions", () => {
     const raw = readFileSync(path.join(publicDir, "manifest.json"), "utf8");
     const parsed = ManifestSchema.parse(JSON.parse(raw));
+
+    const png192 = parsed.icons.find((i) => i.sizes === "192x192" && i.type === "image/png");
+    const png512 = parsed.icons.find((i) => i.sizes === "512x512" && i.purpose === "any");
+    const maskable = parsed.icons.find((i) => i.sizes === "512x512" && i.purpose === "maskable");
+
+    expect(png192).toBeDefined();
+    expect(png512).toBeDefined();
+    expect(maskable).toBeDefined();
+
     for (const icon of parsed.icons) {
       const iconPath = path.join(publicDir, icon.src.replace(/^\//, ""));
       expect(existsSync(iconPath)).toBe(true);
     }
+
+    expect(readPngDimensions(path.join(publicDir, "icons", "icon-192.png"))).toEqual({
+      width: 192,
+      height: 192,
+    });
+    expect(readPngDimensions(path.join(publicDir, "icons", "icon-512.png"))).toEqual({
+      width: 512,
+      height: 512,
+    });
+    expect(readPngDimensions(path.join(publicDir, "icons", "apple-touch-icon.png"))).toEqual({
+      width: 180,
+      height: 180,
+    });
   });
 
-  it("precaches the Rust/WASM binary for offline cipher decoding and bypasses /api/", () => {
-    const sw = readFileSync(path.join(publicDir, "sw.js"), "utf8");
-    expect(sw).toContain("/wasm/eincryptor_core_bg.wasm");
-    expect(sw).toContain("/api/");
-    expect(sw).toContain("request.method !== \"GET\"");
-    expect(existsSync(path.join(publicDir, "wasm", "eincryptor_core_bg.wasm"))).toBe(true);
+  it("precaches shell, WASM, Next.js chunks, CSS, and woff2 fonts during install and serves offline", async () => {
+    const harness = createSwHarness();
+    await harness.dispatchInstall();
+
+    expect(harness.cacheMap.has("/")).toBe(true);
+    expect(harness.cacheMap.has("/wasm/eincryptor_core_bg.wasm")).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/chunks/main.js")).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/css/app.css")).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/media/inter.woff2")).toBe(true);
+
+    harness.setOffline(true);
+
+    const wasmResp = await harness.dispatchFetch(
+      new Request("http://localhost:3000/wasm/eincryptor_core_bg.wasm?v=1")
+    );
+    expect(wasmResp?.status).toBe(200);
+
+    const chunkResp = await harness.dispatchFetch(
+      new Request("http://localhost:3000/_next/static/chunks/main.js")
+    );
+    expect(chunkResp?.status).toBe(200);
+
+    const missResp = await harness.dispatchFetch(
+      new Request("http://localhost:3000/_next/static/chunks/missing.js")
+    );
+    expect(missResp?.type).toBe("error");
+
+    const apiResp = await harness.dispatchFetch(
+      new Request("http://localhost:3000/api/grade")
+    );
+    expect(apiResp).toBeUndefined();
+  });
+
+  it("skips caching HTTP 206 responses and absorbs QuotaExceededError via event.waitUntil", async () => {
+    const harness206 = createSwHarness();
+    harness206.setNextStatus(206);
+    const resp206 = await harness206.dispatchFetch(
+      new Request("http://localhost:3000/_next/static/chunks/partial.js")
+    );
+    expect(resp206?.status).toBe(206);
+    expect(harness206.cacheMap.has("/_next/static/chunks/partial.js")).toBe(false);
+
+    const harnessQuota = createSwHarness({ quotaExceeded: true });
+    const respOk = await harnessQuota.dispatchFetch(
+      new Request("http://localhost:3000/_next/static/chunks/fresh.js")
+    );
+    expect(respOk?.status).toBe(200);
+    expect(harnessQuota.waitUntilPromises.length).toBeGreaterThan(0);
   });
 });
