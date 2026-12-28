@@ -1,8 +1,12 @@
-const CACHE_NAME = "eincryptor-shell-v2";
+const CACHE_NAME = "eincryptor-shell-v3";
 const PRECACHE_URLS = [
   "/",
+  "/favicon.ico",
   "/manifest.json",
   "/wasm/eincryptor_core_bg.wasm",
+  "/icons/icon-16.png",
+  "/icons/icon-32.png",
+  "/icons/icon-64.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
@@ -147,6 +151,7 @@ self.addEventListener("fetch", (event) => {
   const isNonHashedPrecache =
     url.pathname.startsWith("/wasm/") ||
     url.pathname.startsWith("/icons/") ||
+    url.pathname === "/favicon.ico" ||
     url.pathname === "/manifest.json";
 
   if (isNonHashedPrecache || url.pathname.startsWith("/_next/static/")) {
