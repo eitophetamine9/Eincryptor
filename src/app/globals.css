@@ -15,3 +15,25 @@ body {
   color: #f4f4f5;
   overflow-x: clip;
 }
+
+.obsidian-fluted {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.035) 0px,
+    rgba(255, 255, 255, 0.035) 1px,
+    transparent 1px,
+    transparent 26px
+  );
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, black 35%, transparent 95%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

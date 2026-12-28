@@ -1,0 +1,161 @@
+"use client";
+
+import { motion } from "framer-motion";
+import {
+  Binary,
+  Eye,
+  LayoutGrid,
+  Radio,
+  ShieldCheck,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { RaccoonNavMonogram } from "@/components/brand/RaccoonAsciiLogo";
+import type { WasmEngineState } from "@/hooks/useWasmEngine";
+import { NAV_ITEMS, type AppTab } from "@/types/navigation";
+
+interface NavigationShellProps {
+  readonly activeTab: AppTab;
+  readonly onSelectTab: (tab: AppTab) => void;
+  readonly engineState: WasmEngineState;
+  readonly children: ReactNode;
+}
+
+function renderTabIcon(tab: AppTab, className: string) {
+  switch (tab) {
+    case "overview":
+      return <LayoutGrid className={className} aria-hidden="true" />;
+    case "cipher-lab":
+      return <Binary className={className} aria-hidden="true" />;
+    case "morse-tapper":
+      return <Radio className={className} aria-hidden="true" />;
+    case "visual-codes":
+      return <Eye className={className} aria-hidden="true" />;
+    case "ai-grader":
+      return <ShieldCheck className={className} aria-hidden="true" />;
+    default: {
+      const _exhaustive: never = tab;
+      return _exhaustive;
+    }
+  }
+}
+
+export function NavigationShell({
+  activeTab,
+  onSelectTab,
+  engineState,
+  children,
+}: NavigationShellProps) {
+  const isReady = engineState.status === "ready";
+  const isError = engineState.status === "error";
+
+  return (
+    <div className="relative min-h-screen bg-black text-zinc-100">
+      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-black/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <button
+            type="button"
+            onClick={() => onSelectTab("overview")}
+            className="min-h-11 rounded-xl px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            aria-label="Go to Eincryptor Overview"
+          >
+            <RaccoonNavMonogram />
+          </button>
+
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-1 rounded-full border border-white/[0.08] bg-[#0a0a0a]/90 p-1 md:flex"
+          >
+            {NAV_ITEMS.map((item) => {
+              const isActive = item.id === activeTab;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectTab(item.id)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={[
+                    "relative flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                    isActive ? "text-white" : "text-zinc-400 hover:text-zinc-200",
+                  ].join(" ")}
+                >
+                  {isActive ? (
+                    <motion.span
+                      layoutId="desktop-nav-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-full border border-white/[0.12] bg-white/[0.08]"
+                    />
+                  ) : null}
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    {renderTabIcon(item.id, "h-3.5 w-3.5")}
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <div
+              className={[
+                "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[11px]",
+                isReady
+                  ? "border-emerald-400/20 bg-emerald-400/[0.08] text-[#4ade80]"
+                  : "border-white/[0.08] bg-[#111111] text-zinc-400",
+              ].join(" ")}
+            >
+              <span
+                className={[
+                  "h-1.5 w-1.5 rounded-full",
+                  isReady ? "bg-[#4ade80]" : "bg-zinc-500",
+                ].join(" ")}
+              />
+              <span>
+                {isReady ? "WASM READY" : isError ? "WASM ERROR" : "LOADING"}
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 md:pb-16">
+        {children}
+      </main>
+
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-3 z-50 mx-auto w-[calc(100%-1.5rem)] max-w-md md:hidden"
+      >
+        <div className="grid grid-cols-5 gap-1 rounded-full border border-white/[0.1] bg-[#0a0a0a]/95 p-1.5 shadow-[0_14px_48px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
+          {NAV_ITEMS.map((item) => {
+            const isActive = item.id === activeTab;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectTab(item.id)}
+                aria-current={isActive ? "page" : undefined}
+                aria-label={item.label}
+                className={[
+                  "relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-full px-1 py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white",
+                  isActive ? "text-black" : "text-zinc-400 hover:text-zinc-200",
+                ].join(" ")}
+              >
+                {isActive ? (
+                  <motion.span
+                    layoutId="mobile-nav-pill"
+                    transition={{ type: "spring", stiffness: 450, damping: 36 }}
+                    className="absolute inset-0 rounded-full bg-white"
+                  />
+                ) : null}
+                <span className="relative z-10 flex flex-col items-center gap-0.5">
+                  {renderTabIcon(item.id, "h-4 w-4")}
+                  <span>{item.shortLabel}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
