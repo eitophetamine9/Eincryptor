@@ -304,8 +304,11 @@ fn try_binary(candidates: &[String], expected: &str) -> Option<SolvabilityResult
 fn try_rot47(candidates: &[String], expected: &str) -> Option<SolvabilityResult> {
     let norm_answer = normalize(expected);
     for candidate in candidates {
+        if normalize(candidate) == norm_answer {
+            continue;
+        }
         let decoded = rot47::transform(candidate);
-        if decoded != *candidate && answers_match(&decoded, expected) {
+        if decoded != *candidate && normalize(&decoded) == norm_answer {
             return Some(SolvabilityResult {
                 solvable: true,
                 matched_cipher: "rot47".to_string(),
@@ -322,12 +325,25 @@ fn try_rot47(candidates: &[String], expected: &str) -> Option<SolvabilityResult>
 fn try_rail_fence(candidates: &[String], expected: &str) -> Option<SolvabilityResult> {
     let norm_answer = normalize(expected);
     for candidate in candidates {
-        if candidate.chars().count() < 3 {
+        if candidate.chars().count() < 3 || answers_match(candidate, expected) {
             continue;
         }
+        let compact_candidate: String = candidate
+            .chars()
+            .filter(|ch| ch.is_alphanumeric())
+            .map(|ch| ch.to_ascii_uppercase())
+            .collect();
         for rails in 2..=10u8 {
             if let Ok(decoded) = rail_fence::decode(candidate, rails) {
-                if decoded != *candidate && answers_match(&decoded, expected) {
+                let compact_decoded: String = decoded
+                    .chars()
+                    .filter(|ch| ch.is_alphanumeric())
+                    .map(|ch| ch.to_ascii_uppercase())
+                    .collect();
+                if decoded != *candidate
+                    && compact_decoded != compact_candidate
+                    && answers_match(&decoded, expected)
+                {
                     return Some(SolvabilityResult {
                         solvable: true,
                         matched_cipher: "railfence".to_string(),
@@ -443,6 +459,10 @@ mod tests {
         assert!(!verify("12345", "caesar", "12345").solvable);
         assert!(!verify("12345", "atbash", "12345").solvable);
         assert!(!verify("X", "atbash", "C🚀").solvable);
+        assert!(!verify("HELLO!", "auto", "HELLO").solvable);
+        assert!(!verify("A B", "auto", "AB").solvable);
+        assert!(!verify("123", "auto", "AB").solvable);
+        assert!(!verify("480x49", "auto", "HI").solvable);
 
         let empty_res = verify("", "", "");
         assert!(!empty_res.solvable);

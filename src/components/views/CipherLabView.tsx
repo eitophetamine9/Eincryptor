@@ -383,20 +383,33 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
       {cipher === "vigenere" ? (
         <ObsidianCard className="p-4 sm:p-5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <label
-              htmlFor="vigenere-key-input"
-              className="font-mono text-xs text-zinc-400 uppercase"
-            >
-              Keyword (A-Z)
-            </label>
+            <div>
+              <label
+                htmlFor="vigenere-key-input"
+                className="font-mono text-xs text-zinc-400 uppercase"
+              >
+                Keyword (A-Z)
+              </label>
+              {!/[A-Za-z]/.test(vigenereKey) ? (
+                <p className="mt-1 font-mono text-[11px] text-zinc-300">
+                  Enter at least one ASCII letter (A-Z).
+                </p>
+              ) : null}
+            </div>
             <input
               id="vigenere-key-input"
               type="text"
               maxLength={48}
               value={vigenereKey}
+              aria-invalid={!/[A-Za-z]/.test(vigenereKey)}
               onChange={(event) => setVigenereKey(event.target.value)}
               placeholder="Enter keyword..."
-              className="min-h-11 w-full rounded-2xl border border-white/[0.1] bg-[#111111] px-4 font-mono text-sm text-white uppercase placeholder:text-zinc-600 focus:border-white/30 focus:outline-none sm:max-w-xs"
+              className={[
+                "min-h-11 w-full rounded-2xl border bg-[#111111] px-4 font-mono text-sm text-white uppercase placeholder:text-zinc-600 focus:outline-none sm:max-w-xs",
+                !/[A-Za-z]/.test(vigenereKey)
+                  ? "border-white/40"
+                  : "border-white/[0.1] focus:border-white/30",
+              ].join(" ")}
             />
           </div>
         </ObsidianCard>
@@ -521,7 +534,9 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
               role="alert"
               className="min-h-[164px] rounded-2xl border border-zinc-700 bg-[#141414] p-4 font-mono text-xs text-zinc-300"
             >
-              <p className="text-zinc-500 uppercase">WASM Decode Rejection</p>
+              <p className="text-zinc-500 uppercase">
+                WASM {direction === "encode" ? "Encode" : "Decode"} Rejection
+              </p>
               <p className="mt-2 text-sm text-white">{transformResult.error}</p>
             </div>
           )}
@@ -544,7 +559,9 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
               Elder Futhark Runic Keypad
             </h2>
             <span className="font-mono text-[11px] text-zinc-500">
-              TAP TO APPEND RUNE
+              {direction === "encode"
+                ? "TAP TO APPEND LATIN"
+                : "TAP TO APPEND RUNE"}
             </span>
           </div>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8">
@@ -553,8 +570,9 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
                 key={entry.rune}
                 type="button"
                 onClick={() => {
-                  setDirection("decode");
-                  setInput((prev) => `${prev}${entry.rune}`);
+                  const token =
+                    direction === "encode" ? entry.latin : entry.rune;
+                  setInput((prev) => `${prev}${token}`);
                 }}
                 className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-white/[0.07] bg-[#111111] px-2 py-1.5 transition-colors hover:border-white/[0.25] hover:bg-white/[0.06]"
                 aria-label={`${entry.name} (${entry.latin})`}

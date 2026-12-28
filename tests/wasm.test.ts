@@ -90,7 +90,9 @@ describe("eincryptor-core WASM engine", () => {
     const hex = engine.hexEncode("ARG");
     expect(hex).toBe("41 52 47");
     expect(engine.hexDecode(hex)).toEqual({ ok: true, value: "ARG" });
-    expect(engine.hexDecode("415").ok).toBe(false);
+    for (const badHex of ["415", "480x49", "40x1", "48 0x", "0x0x48", "4-1"]) {
+      expect(engine.hexDecode(badHex).ok).toBe(false);
+    }
 
     const bin = engine.binaryEncode("HI");
     expect(bin).toBe("01001000 01001001");
@@ -153,6 +155,19 @@ describe("eincryptor-core WASM engine", () => {
     if (numericOnly.ok) {
       expect(numericOnly.value.solvable).toBe(false);
       expect(numericOnly.value.detected_shift).toBeNull();
+    }
+
+    for (const [prompt, answer] of [
+      ["HELLO!", "HELLO"],
+      ["A B", "AB"],
+      ["123", "AB"],
+      ["480x49", "HI"],
+    ] as const) {
+      const check = engine.verifyPuzzleSolvability(prompt, "auto", answer);
+      expect(check.ok).toBe(true);
+      if (check.ok) {
+        expect(check.value.solvable).toBe(false);
+      }
     }
   });
 });
