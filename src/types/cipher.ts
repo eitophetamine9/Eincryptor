@@ -7,6 +7,11 @@ export const CipherIdSchema = z.enum([
   "a1z26",
   "morse",
   "braille",
+  "runic",
+  "hex",
+  "binary",
+  "rot47",
+  "railfence",
   "auto",
 ]);
 
