@@ -1,0 +1,15 @@
+{
+  "name": "eincryptor-core",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "eincryptor_core_bg.wasm",
+    "eincryptor_core.js",
+    "eincryptor_core.d.ts"
+  ],
+  "main": "eincryptor_core.js",
+  "types": "eincryptor_core.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
