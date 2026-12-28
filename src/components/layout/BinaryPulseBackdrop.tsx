@@ -43,7 +43,7 @@ export function BinaryPulseBackdrop() {
             animationDuration: cell.duration,
           }}
           className={[
-            "binary-pulse-glyph absolute font-mono text-[11px] tracking-[0.26em] sm:text-xs",
+            "binary-pulse-glyph absolute whitespace-nowrap font-mono text-[11px] tracking-[0.26em] sm:text-xs",
             cell.tint === "emerald" ? "text-[#4ade80]" : "text-zinc-300",
           ].join(" ")}
         >

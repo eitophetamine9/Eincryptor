@@ -31,12 +31,9 @@ export function RaccoonAsciiHero({
           aria-hidden="true"
           className="pointer-events-none absolute h-44 w-44 rounded-full bg-[radial-gradient(circle,rgba(74,222,128,0.16)_0%,rgba(16,185,129,0.04)_52%,transparent_75%)] blur-xl"
         />
-        <RaccoonBrandMark
-          size={512}
-          format="png"
-          framed={false}
-          className="relative z-10 w-52 sm:w-60"
-        />
+        <div className="relative z-10 w-52 sm:w-60">
+          <RaccoonBrandMark size={512} format="png" framed={false} />
+        </div>
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-2.5 font-mono text-[10px] text-zinc-500">

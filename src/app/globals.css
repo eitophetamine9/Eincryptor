@@ -44,7 +44,6 @@ body {
   animation-name: binaryPulse;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
-  will-change: opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
