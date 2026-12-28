@@ -70,6 +70,7 @@ export function EincryptorApp() {
           walkthrough.isOpen ? walkthrough.close(true) : walkthrough.open(0)
         }
         walkthroughOpen={walkthrough.isOpen}
+        walkthroughBadge={!walkthrough.hasCompleted}
         engineState={engineState}
         isOffline={isOffline}
       >

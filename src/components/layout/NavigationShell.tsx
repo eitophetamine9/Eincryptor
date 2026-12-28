@@ -21,6 +21,7 @@ interface NavigationShellProps {
   readonly onSelectTab: (tab: AppTab) => void;
   readonly onOpenWalkthrough: () => void;
   readonly walkthroughOpen: boolean;
+  readonly walkthroughBadge?: boolean;
   readonly engineState: WasmEngineState;
   readonly isOffline: boolean;
   readonly children: ReactNode;
@@ -50,6 +51,7 @@ export function NavigationShell({
   onSelectTab,
   onOpenWalkthrough,
   walkthroughOpen,
+  walkthroughBadge = false,
   engineState,
   isOffline,
   children,
@@ -111,7 +113,7 @@ export function NavigationShell({
               aria-pressed={walkthroughOpen}
               aria-label="Open interactive walkthrough tutorial"
               className={[
-                "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-3 font-mono text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                "relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-3 font-mono text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
                 walkthroughOpen
                   ? "border-white/30 bg-white text-black"
                   : "border-white/[0.08] bg-[#111111] text-zinc-300 hover:border-white/[0.2] hover:text-white",
@@ -119,6 +121,12 @@ export function NavigationShell({
             >
               <Compass className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">TOUR</span>
+              {walkthroughBadge && !walkthroughOpen ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-white"
+                />
+              ) : null}
             </button>
             <BgmController />
             {isOffline ? (
@@ -128,7 +136,7 @@ export function NavigationShell({
             ) : null}
             <div
               className={[
-                "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[11px]",
+                "hidden items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[11px] min-[400px]:inline-flex",
                 isReady
                   ? "border-emerald-400/20 bg-emerald-400/[0.08] text-[#4ade80]"
                   : "border-white/[0.08] bg-[#111111] text-zinc-400",
