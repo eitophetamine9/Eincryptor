@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import {
   Binary,
+  Compass,
   Eye,
   LayoutGrid,
   Radio,
@@ -18,6 +19,9 @@ import { NAV_ITEMS, type AppTab } from "@/types/navigation";
 interface NavigationShellProps {
   readonly activeTab: AppTab;
   readonly onSelectTab: (tab: AppTab) => void;
+  readonly onOpenWalkthrough: () => void;
+  readonly walkthroughOpen: boolean;
+  readonly walkthroughBadge?: boolean;
   readonly engineState: WasmEngineState;
   readonly isOffline: boolean;
   readonly children: ReactNode;
@@ -45,6 +49,9 @@ function renderTabIcon(tab: AppTab, className: string) {
 export function NavigationShell({
   activeTab,
   onSelectTab,
+  onOpenWalkthrough,
+  walkthroughOpen,
+  walkthroughBadge = false,
   engineState,
   isOffline,
   children,
@@ -99,7 +106,28 @@ export function NavigationShell({
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={onOpenWalkthrough}
+              aria-pressed={walkthroughOpen}
+              aria-label="Open interactive walkthrough tutorial"
+              className={[
+                "relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-3 font-mono text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                walkthroughOpen
+                  ? "border-white/30 bg-white text-black"
+                  : "border-white/[0.08] bg-[#111111] text-zinc-300 hover:border-white/[0.2] hover:text-white",
+              ].join(" ")}
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">TOUR</span>
+              {walkthroughBadge && !walkthroughOpen ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-white"
+                />
+              ) : null}
+            </button>
             <BgmController />
             {isOffline ? (
               <span className="hidden items-center rounded-full border border-white/[0.12] bg-[#111111] px-2.5 py-1.5 font-mono text-[10px] text-zinc-300 sm:inline-flex">
@@ -108,7 +136,7 @@ export function NavigationShell({
             ) : null}
             <div
               className={[
-                "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[11px]",
+                "hidden items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[11px] min-[400px]:inline-flex",
                 isReady
                   ? "border-emerald-400/20 bg-emerald-400/[0.08] text-[#4ade80]"
                   : "border-white/[0.08] bg-[#111111] text-zinc-400",

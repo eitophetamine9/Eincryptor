@@ -23,6 +23,7 @@ type CodecDirection = "encode" | "decode";
 
 interface CipherLabViewProps {
   readonly engineState: WasmEngineState;
+  readonly guidedCipher?: WorkbenchCipher;
 }
 
 const CIPHER_OPTIONS: readonly {
@@ -99,7 +100,10 @@ const CIPHER_OPTIONS: readonly {
   },
 ];
 
-export function CipherLabView({ engineState }: CipherLabViewProps) {
+export function CipherLabView({
+  engineState,
+  guidedCipher,
+}: CipherLabViewProps) {
   const [cipher, setCipher] = useState<WorkbenchCipher>("caesar");
   const [direction, setDirection] = useState<CodecDirection>("decode");
   const [shift, setShift] = useState<number>(3);
@@ -109,6 +113,18 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
   const [showBruteForce, setShowBruteForce] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!guidedCipher) {
+      return;
+    }
+    setCipher(guidedCipher);
+    const preset = CIPHER_OPTIONS.find((item) => item.id === guidedCipher);
+    if (preset) {
+      setInput(preset.sampleInput);
+      setDirection(preset.sampleDirection);
+    }
+  }, [guidedCipher]);
 
   useEffect(() => {
     return () => {
