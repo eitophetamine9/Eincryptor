@@ -1,6 +1,8 @@
 import * as wasm from "@/wasm/eincryptor_core";
 import {
+  CipherIdSchema,
   SolvabilityResultSchema,
+  type CipherId,
   type SolvabilityResult,
   type WasmResult,
 } from "@/types/cipher";
@@ -18,9 +20,17 @@ export interface EincryptorEngine {
   brailleLookup(bits: number): string;
   verifyPuzzleSolvability(
     prompt: string,
-    cipher: string,
+    cipher: CipherId,
     answer: string
   ): WasmResult<SolvabilityResult>;
+}
+
+const UNMAPPED_BRAILLE = "\uFFFD";
+
+let wasmReady = false;
+
+export function markWasmReady(): void {
+  wasmReady = true;
 }
 
 function toErrorMessage(err: unknown): string {
@@ -41,12 +51,36 @@ function runSafe<T>(fn: () => T): WasmResult<T> {
   }
 }
 
+function isValidCaesarShift(shift: number): boolean {
+  return Number.isInteger(shift) && shift >= 1 && shift <= 25;
+}
+
+function isValidBrailleMask(bits: number): boolean {
+  return Number.isInteger(bits) && bits >= 0 && bits <= 63;
+}
+
 export function createEngine(): EincryptorEngine {
+  if (!wasmReady) {
+    throw new Error("Eincryptor WASM module has not been initialized");
+  }
+
   return {
     caesarEncode(input: string, shift: number): WasmResult<string> {
+      if (!isValidCaesarShift(shift)) {
+        return {
+          ok: false,
+          error: "Caesar shift must be an integer between 1 and 25",
+        };
+      }
       return runSafe(() => wasm.caesar_encode(input, shift));
     },
     caesarDecode(input: string, shift: number): WasmResult<string> {
+      if (!isValidCaesarShift(shift)) {
+        return {
+          ok: false,
+          error: "Caesar shift must be an integer between 1 and 25",
+        };
+      }
       return runSafe(() => wasm.caesar_decode(input, shift));
     },
     atbashTransform(input: string): string {
@@ -71,17 +105,24 @@ export function createEngine(): EincryptorEngine {
       return runSafe(() => wasm.morse_decode(input));
     },
     brailleLookup(bits: number): string {
-      return wasm.braille_lookup(bits & 0x3f);
+      if (!isValidBrailleMask(bits)) {
+        return UNMAPPED_BRAILLE;
+      }
+      return wasm.braille_lookup(bits);
     },
     verifyPuzzleSolvability(
       prompt: string,
-      cipher: string,
+      cipher: CipherId,
       answer: string
     ): WasmResult<SolvabilityResult> {
+      const parsedCipher = CipherIdSchema.safeParse(cipher);
+      if (!parsedCipher.success) {
+        return { ok: false, error: "Unsupported cipher identifier" };
+      }
       return runSafe(() => {
         const raw: unknown = wasm.verify_puzzle_solvability(
           prompt,
-          cipher,
+          parsedCipher.data,
           answer
         );
         return SolvabilityResultSchema.parse(raw);

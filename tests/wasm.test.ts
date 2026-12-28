@@ -13,8 +13,10 @@ describe("eincryptor-core WASM engine", () => {
         value: "Obsidian Cipher 2026",
       });
     }
-    expect(engine.caesarEncode("TEST", 0).ok).toBe(false);
-    expect(engine.caesarDecode("TEST", 26).ok).toBe(false);
+    for (const invalid of [0, 26, -1, 256, 257, 259, -255, 1.5, Number.NaN]) {
+      expect(engine.caesarEncode("TEST", invalid).ok).toBe(false);
+      expect(engine.caesarDecode("TEST", invalid).ok).toBe(false);
+    }
   });
 
   it("transforms Atbash symmetrically", () => {
@@ -32,30 +34,36 @@ describe("eincryptor-core WASM engine", () => {
     expect(engine.base64Decode("!!!not-base64!!!").ok).toBe(false);
   });
 
-  it("encodes and decodes A1Z26", () => {
+  it("encodes and decodes A1Z26 and rejects malformed separators", () => {
     const encoded = engine.a1z26Encode("ARG LAB");
     expect(encoded).toBe("1-18-7 12-1-2");
     expect(engine.a1z26Decode(encoded)).toEqual({ ok: true, value: "ARG LAB" });
-    expect(engine.a1z26Decode("0-27").ok).toBe(false);
+    for (const bad of ["0-27", "---", "///", "-1", "1.5", "+1-+2", "8--5"]) {
+      expect(engine.a1z26Decode(bad).ok).toBe(false);
+    }
   });
 
-  it("encodes and decodes ITU Morse code", () => {
+  it("encodes and decodes ITU Morse code and rejects delimiter-only input", () => {
     const encoded = engine.morseEncode("SOS ARG");
     expect(encoded).toBe("... --- ... / .- .-. --.");
     expect(engine.morseDecode(encoded)).toEqual({ ok: true, value: "SOS ARG" });
     expect(engine.morseDecode("........").ok).toBe(false);
+    expect(engine.morseDecode("/").ok).toBe(false);
   });
 
-  it("maps 6-dot Braille bitmasks deterministically", () => {
+  it("maps valid 6-dot Braille bitmasks and rejects out-of-range masks", () => {
     expect(engine.brailleLookup(0x01)).toBe("A");
     expect(engine.brailleLookup(0x13)).toBe("H");
     expect(engine.brailleLookup(0x3a)).toBe("W");
     expect(engine.brailleLookup(0x00)).toBe(" ");
+    for (const invalid of [64, 65, 255, -1, -63, 1.9, Number.NaN, Infinity]) {
+      expect(engine.brailleLookup(invalid)).toBe("\uFFFD");
+    }
   });
 
-  it("verifies deterministic puzzle solvability", () => {
+  it("verifies deterministic puzzle solvability without false positives", () => {
     const caesarCheck = engine.verifyPuzzleSolvability(
-      "Clue: KHOOR ZRUOG",
+      "Time 12:30 - Clue: KHOOR ZRUOG",
       "caesar",
       "hello world"
     );
@@ -65,14 +73,28 @@ describe("eincryptor-core WASM engine", () => {
       expect(caesarCheck.value.detected_shift).toBe(3);
     }
 
-    const mismatch = engine.verifyPuzzleSolvability(
-      "Clue: KHOOR",
+    const quoteCheck = engine.verifyPuzzleSolvability(
+      "Don't miss 'KHOOR ZRUOG' today",
       "caesar",
-      "INVALID"
+      "HELLO WORLD"
     );
+    expect(quoteCheck.ok).toBe(true);
+    if (quoteCheck.ok) {
+      expect(quoteCheck.value.solvable).toBe(true);
+    }
+
+    const numericOnly = engine.verifyPuzzleSolvability("12345", "caesar", "12345");
+    expect(numericOnly.ok).toBe(true);
+    if (numericOnly.ok) {
+      expect(numericOnly.value.solvable).toBe(false);
+      expect(numericOnly.value.detected_shift).toBeNull();
+    }
+
+    const mismatch = engine.verifyPuzzleSolvability("Clue: KHOOR", "caesar", "INVALID");
     expect(mismatch.ok).toBe(true);
     if (mismatch.ok) {
       expect(mismatch.value.solvable).toBe(false);
+      expect(mismatch.value.detected_shift).toBeNull();
     }
   });
 });

@@ -27,11 +27,18 @@ pub fn decode(input: &str) -> Result<String, String> {
 
     let mut words: Vec<String> = Vec::new();
     for raw_word in trimmed.split(['/', '\n']) {
-        for spaced_word in raw_word.split_whitespace() {
+        let raw_trimmed = raw_word.trim();
+        if raw_trimmed.is_empty() {
+            continue;
+        }
+        for spaced_word in raw_trimmed.split_whitespace() {
             let mut decoded_word = String::new();
-            for token in spaced_word.split(['-', ',', '.']) {
+            for token in spaced_word.split(['-', ',']) {
                 if token.is_empty() {
-                    continue;
+                    return Err(format!("Malformed A1Z26 separator in: {spaced_word}"));
+                }
+                if !token.bytes().all(|b| b.is_ascii_digit()) {
+                    return Err(format!("Invalid A1Z26 token: {token}"));
                 }
                 let num: u8 = token
                     .parse()
@@ -45,6 +52,10 @@ pub fn decode(input: &str) -> Result<String, String> {
                 words.push(decoded_word);
             }
         }
+    }
+
+    if words.is_empty() {
+        return Err("No valid A1Z26 tokens found".to_string());
     }
 
     Ok(words.join(" "))
@@ -67,9 +78,15 @@ mod tests {
     }
 
     #[test]
-    fn rejects_out_of_range_values() {
+    fn rejects_invalid_and_malformed_values() {
         assert!(decode("0-5-12").is_err());
         assert!(decode("27-1").is_err());
         assert!(decode("8-X-12").is_err());
+        assert!(decode("---").is_err());
+        assert!(decode("///").is_err());
+        assert!(decode("-1").is_err());
+        assert!(decode("1.5").is_err());
+        assert!(decode("+1-+2").is_err());
+        assert!(decode("8--5").is_err());
     }
 }

@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { initSync } from "@/wasm/eincryptor_core";
-import { createEngine, type EincryptorEngine } from "@/lib/wasm-shared";
+import {
+  createEngine,
+  markWasmReady,
+  type EincryptorEngine,
+} from "@/lib/wasm-shared";
 
 let serverEngine: EincryptorEngine | null = null;
 
@@ -15,6 +19,7 @@ export function getServerEngine(): EincryptorEngine {
     );
     const bytes = readFileSync(wasmPath);
     initSync({ module: bytes });
+    markWasmReady();
     serverEngine = createEngine();
   }
   return serverEngine;

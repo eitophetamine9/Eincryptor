@@ -1,5 +1,5 @@
 pub fn lookup(bits: u8) -> char {
-    match bits & 0x3F {
+    match bits {
         0x00 => ' ',
         0x01 => 'A',
         0x03 => 'B',
@@ -82,8 +82,11 @@ mod tests {
     }
 
     #[test]
-    fn returns_replacement_char_for_unmapped_bits() {
+    fn returns_replacement_char_for_unmapped_and_out_of_range_bits() {
         assert_eq!(lookup(0x3F), '\u{FFFD}');
+        assert_eq!(lookup(64), '\u{FFFD}');
+        assert_eq!(lookup(65), '\u{FFFD}');
+        assert_eq!(lookup(255), '\u{FFFD}');
     }
 
     #[test]

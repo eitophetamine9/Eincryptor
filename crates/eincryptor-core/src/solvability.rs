@@ -17,18 +17,18 @@ fn normalize(value: &str) -> String {
         .split_whitespace()
         .collect::<Vec<&str>>()
         .join(" ")
-        .to_ascii_uppercase()
+        .to_uppercase()
 }
 
-fn normalize_alnum(value: &str) -> String {
+fn normalize_loose(value: &str) -> String {
     value
         .chars()
-        .filter(|ch| ch.is_ascii_alphanumeric() || ch.is_whitespace())
+        .filter(|ch| ch.is_alphanumeric() || ch.is_whitespace() || !ch.is_ascii())
         .collect::<String>()
         .split_whitespace()
         .collect::<Vec<&str>>()
         .join(" ")
-        .to_ascii_uppercase()
+        .to_uppercase()
 }
 
 fn answers_match(decoded: &str, expected: &str) -> bool {
@@ -40,9 +40,13 @@ fn answers_match(decoded: &str, expected: &str) -> bool {
     if norm_decoded == norm_expected {
         return true;
     }
-    let alnum_decoded = normalize_alnum(decoded);
-    let alnum_expected = normalize_alnum(expected);
-    !alnum_expected.is_empty() && alnum_decoded == alnum_expected
+    let loose_decoded = normalize_loose(decoded);
+    let loose_expected = normalize_loose(expected);
+    !loose_expected.is_empty() && loose_decoded == loose_expected
+}
+
+fn has_ascii_letter(value: &str) -> bool {
+    value.chars().any(|ch| ch.is_ascii_alphabetic())
 }
 
 fn extract_candidates(prompt: &str) -> Vec<String> {
@@ -63,12 +67,14 @@ fn extract_candidates(prompt: &str) -> Vec<String> {
 
     for line in trimmed.lines() {
         push_unique(line);
-        if let Some((_, after_colon)) = line.split_once(':') {
-            push_unique(after_colon);
+        for (idx, ch) in line.char_indices() {
+            if ch == ':' {
+                push_unique(&line[idx + 1..]);
+            }
         }
     }
 
-    for delimiter in ['"', '\'', '`'] {
+    for delimiter in ['"', '`'] {
         let mut inside = false;
         let mut buf = String::new();
         for ch in trimmed.chars() {
@@ -84,15 +90,39 @@ fn extract_candidates(prompt: &str) -> Vec<String> {
         }
     }
 
+    let chars: Vec<char> = trimmed.chars().collect();
+    let mut single_start: Option<usize> = None;
+    for i in 0..chars.len() {
+        if chars[i] != '\'' {
+            continue;
+        }
+        let prev_is_alnum = i > 0 && chars[i - 1].is_alphanumeric();
+        let next_is_alnum = i + 1 < chars.len() && chars[i + 1].is_alphanumeric();
+        if prev_is_alnum && next_is_alnum {
+            continue;
+        }
+        match single_start {
+            None => single_start = Some(i + 1),
+            Some(start) => {
+                let span: String = chars[start..i].iter().collect();
+                push_unique(&span);
+                single_start = None;
+            }
+        }
+    }
+
     candidates
 }
 
 fn try_caesar(candidates: &[String], expected: &str) -> Option<SolvabilityResult> {
     let norm_answer = normalize(expected);
     for candidate in candidates {
+        if !has_ascii_letter(candidate) {
+            continue;
+        }
         for shift in 1..=25u8 {
             if let Ok(decoded) = caesar::decode(candidate, shift) {
-                if answers_match(&decoded, expected) {
+                if decoded != *candidate && answers_match(&decoded, expected) {
                     return Some(SolvabilityResult {
                         solvable: true,
                         matched_cipher: "caesar".to_string(),
@@ -113,8 +143,11 @@ fn try_caesar(candidates: &[String], expected: &str) -> Option<SolvabilityResult
 fn try_atbash(candidates: &[String], expected: &str) -> Option<SolvabilityResult> {
     let norm_answer = normalize(expected);
     for candidate in candidates {
+        if !has_ascii_letter(candidate) {
+            continue;
+        }
         let decoded = atbash::transform(candidate);
-        if answers_match(&decoded, expected) {
+        if decoded != *candidate && answers_match(&decoded, expected) {
             return Some(SolvabilityResult {
                 solvable: true,
                 matched_cipher: "atbash".to_string(),
@@ -208,12 +241,17 @@ fn try_braille(candidates: &[String], expected: &str) -> Option<SolvabilityResul
 pub fn verify(prompt: &str, cipher: &str, answer: &str) -> SolvabilityResult {
     let norm_answer = normalize(answer);
     let cipher_key = cipher.trim().to_ascii_lowercase();
+    let canonical_cipher = if cipher_key.is_empty() {
+        "auto".to_string()
+    } else {
+        cipher_key.clone()
+    };
     let candidates = extract_candidates(prompt);
 
     if candidates.is_empty() || norm_answer.is_empty() {
         return SolvabilityResult {
             solvable: false,
-            matched_cipher: cipher_key,
+            matched_cipher: canonical_cipher,
             detected_shift: None,
             normalized_decoded: String::new(),
             normalized_answer: norm_answer,
@@ -221,14 +259,14 @@ pub fn verify(prompt: &str, cipher: &str, answer: &str) -> SolvabilityResult {
         };
     }
 
-    let matched = match cipher_key.as_str() {
+    let matched = match canonical_cipher.as_str() {
         "caesar" => try_caesar(&candidates, answer),
         "atbash" => try_atbash(&candidates, answer),
         "base64" => try_base64(&candidates, answer),
         "a1z26" => try_a1z26(&candidates, answer),
         "morse" => try_morse(&candidates, answer),
         "braille" => try_braille(&candidates, answer),
-        "auto" | "" => try_base64(&candidates, answer)
+        "auto" => try_base64(&candidates, answer)
             .or_else(|| try_morse(&candidates, answer))
             .or_else(|| try_a1z26(&candidates, answer))
             .or_else(|| try_braille(&candidates, answer))
@@ -241,17 +279,12 @@ pub fn verify(prompt: &str, cipher: &str, answer: &str) -> SolvabilityResult {
         Some(result) => result,
         None => SolvabilityResult {
             solvable: false,
-            matched_cipher: if cipher_key.is_empty() {
-                "auto".to_string()
-            } else {
-                cipher_key.clone()
-            },
+            matched_cipher: canonical_cipher.clone(),
             detected_shift: None,
             normalized_decoded: String::new(),
             normalized_answer: norm_answer,
             reasoning: format!(
-                "No deterministic {cipher_label} decode of the puzzle ciphertext produced the expected answer.",
-                cipher_label = if cipher_key.is_empty() { "cipher" } else { &cipher_key }
+                "No deterministic {canonical_cipher} decode of the puzzle ciphertext produced the expected answer."
             ),
         },
     }
@@ -267,6 +300,36 @@ mod tests {
         assert!(res.solvable);
         assert_eq!(res.matched_cipher, "caesar");
         assert_eq!(res.detected_shift, Some(3));
+    }
+
+    #[test]
+    fn extracts_ciphertext_after_multiple_colons_and_contractions() {
+        let colon_res = verify(
+            "Time 12:30 - Ciphertext: KHOOR ZRUOG",
+            "caesar",
+            "HELLO WORLD",
+        );
+        assert!(colon_res.solvable);
+        assert_eq!(colon_res.detected_shift, Some(3));
+
+        let quote_res = verify(
+            "Don't miss 'KHOOR ZRUOG' today",
+            "caesar",
+            "HELLO WORLD",
+        );
+        assert!(quote_res.solvable);
+        assert_eq!(quote_res.detected_shift, Some(3));
+    }
+
+    #[test]
+    fn rejects_numeric_only_and_non_ascii_false_positives() {
+        assert!(!verify("12345", "caesar", "12345").solvable);
+        assert!(!verify("12345", "atbash", "12345").solvable);
+        assert!(!verify("X", "atbash", "C🚀").solvable);
+
+        let empty_res = verify("", "", "");
+        assert!(!empty_res.solvable);
+        assert_eq!(empty_res.matched_cipher, "auto");
     }
 
     #[test]

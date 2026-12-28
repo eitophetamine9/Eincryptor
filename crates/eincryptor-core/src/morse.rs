@@ -109,6 +109,10 @@ pub fn decode(input: &str) -> Result<String, String> {
         }
     }
 
+    if words.is_empty() {
+        return Err("No valid Morse code symbols found".to_string());
+    }
+
     Ok(words.join(" "))
 }
 
@@ -129,7 +133,9 @@ mod tests {
     }
 
     #[test]
-    fn rejects_invalid_morse() {
+    fn rejects_invalid_and_delimiter_only_morse() {
         assert!(decode("........").is_err());
+        assert!(decode("/").is_err());
+        assert!(decode(" / / ").is_err());
     }
 }
