@@ -2,6 +2,9 @@
 name = "eincryptor-core"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
+description = "Deterministic Rust/WASM cryptographic cipher, Braille, and ARG puzzle solvability engine for Eincryptor."
+repository = "https://github.com/eitophetamine9/Eincryptor"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
