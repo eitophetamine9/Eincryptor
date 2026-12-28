@@ -1,82 +1,102 @@
-# Eincryptor
+<div align="center">
+  <img src="./public/icons/icon-512.png" alt="Eincryptor top-hat raccoon icon" width="144" height="144" />
+  <h1>Eincryptor</h1>
+  <p>
+    <strong>A pocket-sized puzzle &amp; cryptography workbench for ARG players, learners, and puzzle creators.</strong>
+  </p>
+  <p>
+    <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15" /></a>
+    <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-0a0a0a?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" /></a>
+    <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.8-0a0a0a?style=flat-square&logo=typescript&logoColor=3178C6" alt="TypeScript 5.8" /></a>
+    <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS-v4-0a0a0a?style=flat-square&logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS v4" /></a>
+    <a href="https://www.framer.com/motion/"><img src="https://img.shields.io/badge/Framer_Motion-12-0a0a0a?style=flat-square&logo=framer&logoColor=white" alt="Framer Motion" /></a>
+    <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-WASM-0a0a0a?style=flat-square&logo=rust&logoColor=DEA584" alt="Rust" /></a>
+    <a href="https://webassembly.org/"><img src="https://img.shields.io/badge/WebAssembly-wasm--pack-0a0a0a?style=flat-square&logo=webassembly&logoColor=654FF0" alt="WebAssembly" /></a>
+    <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web_Audio-CW_Synth-0a0a0a?style=flat-square&logo=audiomack&logoColor=4ade80" alt="Web Audio API" /></a>
+    <a href="https://console.groq.com/docs/models"><img src="https://img.shields.io/badge/Groq-Llama_3.3_70B-0a0a0a?style=flat-square&logo=meta&logoColor=white" alt="Groq Llama 3.3 70B" /></a>
+    <a href="https://zod.dev/"><img src="https://img.shields.io/badge/Zod-Schema_Validation-0a0a0a?style=flat-square&logo=zod&logoColor=3E67B1" alt="Zod" /></a>
+    <a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest-Tested-0a0a0a?style=flat-square&logo=vitest&logoColor=6E9F18" alt="Vitest" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-4ade80?style=flat-square&labelColor=0a0a0a" alt="MIT License" /></a>
+  </p>
+</div>
 
-```text
-        .-----------.
-        |  _______  |
-        | |=======| |
-     ___|_|_______|_|___
-    '---.___________,---'
-       / /\       /\ \
-      | /  \_____/  \ |
-      ||  .-------.  ||
-      || ( [o]_[o] ) ||
-     ==\  \   v   /  /==
-     ===\  '-----'  /===
-         \  \===/  /
-          '-.___.-'
+---
+
+## What is Eincryptor?
+
+**Eincryptor** is a fast, mobile-first web app (installable as an offline app on your phone or computer) built to help anyone learn and solve Alternate Reality Game (ARG) codes and design fair puzzles of their own.
+
+Instead of asking an AI to guess cipher letters (which AIs frequently get wrong), Eincryptor runs all real encoding and decoding locally inside a tiny compiled **Rust/WebAssembly** engine right in your browser—so every answer is 100% exact and works even without an internet connection.
+
+## What You Can Do
+
+- **Cipher Lab** — Instantly encode or decode classic ARG ciphers (**Caesar** shifts 1–25 with a one-click "All 25 Shifts" viewer, **Atbash**, **Base64**, **A1Z26**, and **Morse Code**).
+- **Morse Tapper** — Tap out dots and dashes with your finger, mouse, or spacebar (short tap = dot, long press = dash). Hear real radio-style audio tones, play back sequences, or learn from the interactive A–Z / 0–9 cheat sheet.
+- **Visual Codes** —
+  - **6-Dot Braille Pad**: Tap raised dots to see which letter they form and build whole Braille words.
+  - **ASL & FSL Fingerspelling**: Switch between **American Sign Language (ASL)** and **Filipino Sign Language (FSL, including `Ñ` and `NG`)**, inspect hand-position diagrams, and type any word to spell it visually.
+- **AI Puzzle Grader** — Paste a puzzle you wrote along with its expected answer:
+  1. First, the local Rust engine mathematically checks whether your cipher actually decodes to your answer.
+  2. Next, a cryptography-focused AI reviewer (**Llama 3.3 70B via Groq**) grades how fair your clues are (0–100), rates the difficulty, and writes **3 progressive hints** you can reveal one by one.
+- **Works Offline** — Install Eincryptor to your home screen; Cipher Lab, Morse Tapper, Braille, and ASL/FSL continue working offline.
+
+## Quick Start
+
+### 1. Requirements
+
+- [Node.js 22+](https://nodejs.org/) and `npm`
+- *(Optional, only needed if you edit the Rust cipher engine)* [Rust](https://www.rust-lang.org/tools/install) with `wasm32-unknown-unknown` and [`wasm-pack`](https://github.com/wasm-bindgen/wasm-pack)
+- *(Optional, only needed for Stage 2 AI puzzle fairness scoring)* A free API key from [Groq Console](https://console.groq.com/)
+
+### 2. Install & Run
+
+```bash
+git clone https://github.com/eitophetamine9/Eincryptor.git
+cd Eincryptor
+npm install
 ```
 
-**Eincryptor** is a mobile-first Progressive Web App (PWA) for learning ARG ciphers, tactile Morse code, 6-dot Braille, and ASL/FSL fingerspelling, paired with a hybrid deterministic Rust/WASM + guarded Llama 3.3 AI puzzle grader.
+Create a `.env.local` file from the example if you want to enable the AI Puzzle Grader:
 
-## Capabilities
+```bash
+cp .env.example .env.local
+```
 
-- **Zero-Hallucination Rust/WASM Core (`crates/eincryptor-core`)**: Compiles via `wasm-pack --target web` into `src/wasm/` and `public/wasm/eincryptor_core_bg.wasm`. All cryptographic encoding, decoding, Braille bitmask resolution, and puzzle solvability verification execute deterministically in Rust/WASM—never in JavaScript or an LLM.
-  - Caesar (`caesar_encode` / `caesar_decode`, shifts 1–25 + 25-shift brute-force sweep)
-  - Atbash (`atbash_transform`)
-  - Base64 (`base64_encode` / `base64_decode`)
-  - A1Z26 (`a1z26_encode` / `a1z26_decode`)
-  - International Morse (`morse_encode` / `morse_decode`)
-  - 6-Dot Braille (`braille_lookup(bits: u8) -> char`)
-  - Deterministic Puzzle Solvability (`verify_puzzle_solvability(prompt, cipher, answer)`)
-- **Luxury Obsidian Bento UI**: Monochrome `#000000` / `#0a0a0a` / `#111111` surfaces, `1px` `rgba(255,255,255,0.08)` borders, tight-tracked `Inter` + `JetBrains Mono`, stark `#ffffff` pill CTAs, `#4ade80` emerald reserved strictly for valid/pass status badges, GPU-accelerated scroll/screen transitions respecting `prefers-reduced-motion`, desktop floating top pill nav, and mobile floating bottom pill nav.
-- **Web Audio Morse Tapper**: Touch, pointer, and keyboard keyer with a 180 ms dot/dash hold threshold, 650 Hz sine-wave synthesis (`400–900 Hz` tunable), cancellable playback queue with ITU 7-unit word gaps, real-time Rust/WASM decoding, and an interactive quick-reference sheet.
-- **Visual Codes**: Interactive 2×3 6-dot Braille pad + word builder wired to Rust/WASM, and an ASL / FSL (Filipino Sign Language, including `Ñ` and `NG`) fingerspelling reference with SVG handshape diagrams and interactive word speller.
-- **Hybrid AI Puzzle Grader (`/api/grade`)**: Runs Rust/WASM `verify_puzzle_solvability` first, then calls **Llama 3.3 70B Instruct** via Groq (`llama-3.3-70b-versatile`) in strict JSON mode solely for **Clue Fairness / Moon Logic (0–100)**, **Difficulty Tier**, and **3 progressive hints**, protected by a 3-layer cryptography-only prompt guard.
-- **Offline PWA**: Web manifest (`public/manifest.json`), monochrome PNG/SVG icons, and Service Worker (`public/sw.js`) precaching the app shell, Next.js static chunks/fonts, and `eincryptor_core_bg.wasm` for offline cipher decoding.
+Add your key inside `.env.local`:
 
-## Prerequisites
+```env
+GROQ_API_KEY=your_groq_api_key_here
+```
 
-- Node.js 22+ and npm
-- Rust toolchain with `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`)
-- `wasm-pack` (`>= 0.15`)
-- Optional for Stage 2 AI grading: a Groq API key (`GROQ_API_KEY`)
+Start the app locally:
 
-## Local Setup
+```bash
+npm run dev
+```
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Configure environment variables:
-   ```bash
-   cp .env.example .env.local
-   ```
-   Set `GROQ_API_KEY` in `.env.local`. Without `GROQ_API_KEY`, Stage 1 deterministic Rust/WASM solvability and all offline cipher/Morse/Visual tools still run locally, while `/api/grade` returns HTTP `503` alongside the Stage 1 WASM proof.
-3. Build the Rust/WASM crate (only needed when editing `crates/eincryptor-core`; prebuilt bindings are included in `src/wasm/` and `public/wasm/`):
-   ```bash
-   npm run build:wasm
-   ```
-4. Start the development server:
-   ```bash
-   npm run dev
-   ```
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## Scripts
+> **No Groq key yet?** Everything else—Cipher Lab, Morse Tapper, 6-Dot Braille, ASL/FSL Fingerspelling, and Stage 1 deterministic puzzle verification—still works out of the box.
 
-| Command | Purpose |
+## Everyday Commands
+
+| Command | What it does |
 | --- | --- |
-| `npm run dev` | Start Next.js development server |
-| `npm run build:wasm` | Compile `crates/eincryptor-core` via `wasm-pack --target web` into `src/wasm/` and copy binary to `public/wasm/` |
-| `npm run build` | Build production Next.js bundle |
-| `npm run start` | Run production Next.js server |
-| `npm run test:rust` | Run Rust unit tests (`cargo test`) |
-| `npm test` | Run Vitest unit, API, guardrail, audio, and Service Worker suites |
-| `npm run typecheck` | Run strict TypeScript check (`tsc --noEmit`) |
-| `npm run lint` | Run ESLint across workspace |
-| `npm run test:all` | Run Rust tests, TypeScript check, and Vitest |
+| `npm run dev` | Start the local development server at `http://localhost:3000` |
+| `npm run build` | Build the production app |
+| `npm run start` | Run the production build locally |
+| `npm run build:wasm` | Recompile the Rust cipher core into WebAssembly |
+| `npm test` | Run the JavaScript/TypeScript test suite |
+| `npm run test:rust` | Run the Rust cipher unit tests |
+| `npm run test:all` | Run Rust tests, TypeScript checks, and Vitest together |
+| `npm run lint` | Run ESLint code checks |
 
-## Repository & Review Workflow
+## Going Deeper
 
-- **Branches**: Only `main` and `dev` exist. All work commits to `dev` using Conventional Commits and promotes to `main` exclusively via Pull Requests (`dev -> main`).
-- **Code Review**: Every PR runs a **pstack** adversarial review (`interrogate`, `no-comments`, `typescript-best-practices`, and OWASP checks), resolving all verified findings on `dev` before merge.
-- **Additional Docs**: See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) and [SECURITY.md](./SECURITY.md).
+- **[DOCUMENTATION.md](./DOCUMENTATION.md)** — Full technical reference explaining the Rust/WASM ABI, cipher & solvability algorithms, Web Audio scheduling, prompt-guard security layers, and offline Service Worker architecture.
+- **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** — High-level module boundaries and system diagram.
+- **[SECURITY.md](./SECURITY.md)** — Multi-layer prompt guard policy, rate limiting, and audit checklist.
+
+## License
+
+Released under the [MIT License](./LICENSE). Copyright © 2026 `eitophetamine9`.
