@@ -1,5 +1,3 @@
-"use client";
-
 import Image from "next/image";
 
 export type BrandMarkSize = 16 | 32 | 64 | 512;
@@ -24,7 +22,7 @@ const SIZE_CLASS_BY_SIZE: Record<BrandMarkSize, string> = {
   16: "h-4 w-4",
   32: "h-8 w-8",
   64: "h-16 w-16",
-  512: "h-full w-full max-w-[512px]",
+  512: "h-auto w-full max-w-[512px]",
 };
 
 export function RaccoonBrandMark({
@@ -62,11 +60,9 @@ export function RaccoonBrandMark({
 
   return (
     <span
-      role={decorative ? undefined : "img"}
-      aria-label={decorative ? undefined : label}
       aria-hidden={decorative ? true : undefined}
       className={[
-        "inline-flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-900/15 bg-zinc-950 p-0.5 dark:border-white/[0.12] dark:bg-[#08120f]",
+        "inline-flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-950/20 bg-emerald-950/10 p-0.5 dark:border-white/[0.12] dark:bg-[#08120f]",
         sizeClass,
         className,
       ]

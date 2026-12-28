@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
@@ -28,19 +29,35 @@ function readPngMeta(filePath: string): {
   width: number;
   height: number;
   colorType: number;
+  topLeftAlpha: number;
 } {
   const buf = readFileSync(filePath);
   const sig = buf.subarray(0, 8);
   expect(sig.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))).toBe(true);
-  return {
-    width: buf.readUInt32BE(16),
-    height: buf.readUInt32BE(20),
-    colorType: buf[25] ?? 0,
-  };
+  const width = buf.readUInt32BE(16);
+  const height = buf.readUInt32BE(20);
+  const colorType = buf[25] ?? 0;
+
+  const idatParts: Buffer[] = [];
+  let offset = 8;
+  while (offset + 8 <= buf.length) {
+    const length = buf.readUInt32BE(offset);
+    const type = buf.subarray(offset + 4, offset + 8).toString("ascii");
+    if (type === "IDAT") {
+      idatParts.push(buf.subarray(offset + 8, offset + 8 + length));
+    }
+    offset += 12 + length;
+  }
+
+  const inflated = inflateSync(Buffer.concat(idatParts));
+  const topLeftAlpha = inflated[4] ?? 255;
+
+  return { width, height, colorType, topLeftAlpha };
 }
 
 function createSwHarness(options?: { quotaExceeded?: boolean }) {
   const cacheMap = new Map<string, Response>();
+  const deletedCaches: string[] = [];
   const listeners = new Map<string, ((event: unknown) => void)[]>();
   const waitUntilPromises: Promise<unknown>[] = [];
 
@@ -111,8 +128,11 @@ function createSwHarness(options?: { quotaExceeded?: boolean }) {
     caches: {
       open: async () => mockCache,
       match: mockCache.match,
-      keys: async () => ["eincryptor-shell-v2"],
-      delete: async () => true,
+      keys: async () => ["eincryptor-shell-v2", "eincryptor-shell-v3"],
+      delete: async (name: string) => {
+        deletedCaches.push(name);
+        return true;
+      },
     },
     fetch: mockFetch,
     URL,
@@ -131,6 +151,7 @@ function createSwHarness(options?: { quotaExceeded?: boolean }) {
 
   return {
     cacheMap,
+    deletedCaches,
     waitUntilPromises,
     setOffline: (value: boolean) => {
       offline = value;
@@ -138,8 +159,8 @@ function createSwHarness(options?: { quotaExceeded?: boolean }) {
     setNextStatus: (status: number) => {
       nextResponseStatus = status;
     },
-    dispatchInstall: async () => {
-      const fns = listeners.get("install") ?? [];
+    dispatchLifecycle: async (name: "install" | "activate") => {
+      const fns = listeners.get(name) ?? [];
       for (const fn of fns) {
         let pending: Promise<unknown> = Promise.resolve();
         fn({
@@ -174,7 +195,7 @@ function createSwHarness(options?: { quotaExceeded?: boolean }) {
 describe("PWA manifest, icons, and offline service worker", () => {
   const publicDir = path.join(process.cwd(), "public");
 
-  it("provides installable PNG + SVG icons with valid dimensions, RGBA transparency, and favicon.ico", () => {
+  it("provides transparent RGBA PNG icons, maskable/apple icons, SVG, and favicon.ico", () => {
     const raw = readFileSync(path.join(publicDir, "manifest.json"), "utf8");
     const parsed = ManifestSchema.parse(JSON.parse(raw));
 
@@ -197,31 +218,43 @@ describe("PWA manifest, icons, and offline service worker", () => {
       width: 16,
       height: 16,
       colorType: 6,
+      topLeftAlpha: 0,
     });
     expect(readPngMeta(path.join(publicDir, "icons", "icon-32.png"))).toEqual({
       width: 32,
       height: 32,
       colorType: 6,
+      topLeftAlpha: 0,
     });
     expect(readPngMeta(path.join(publicDir, "icons", "icon-64.png"))).toEqual({
       width: 64,
       height: 64,
       colorType: 6,
+      topLeftAlpha: 0,
     });
     expect(readPngMeta(path.join(publicDir, "icons", "icon-192.png"))).toEqual({
       width: 192,
       height: 192,
       colorType: 6,
+      topLeftAlpha: 0,
     });
     expect(readPngMeta(path.join(publicDir, "icons", "icon-512.png"))).toEqual({
       width: 512,
       height: 512,
       colorType: 6,
+      topLeftAlpha: 0,
+    });
+    expect(readPngMeta(path.join(publicDir, "icons", "icon-maskable-512.png"))).toEqual({
+      width: 512,
+      height: 512,
+      colorType: 6,
+      topLeftAlpha: 255,
     });
     expect(readPngMeta(path.join(publicDir, "icons", "apple-touch-icon.png"))).toEqual({
       width: 180,
       height: 180,
       colorType: 6,
+      topLeftAlpha: 255,
     });
 
     const ico = readFileSync(path.join(publicDir, "favicon.ico"));
@@ -230,17 +263,27 @@ describe("PWA manifest, icons, and offline service worker", () => {
     expect(ico.readUInt16LE(4)).toBe(2);
   });
 
-  it("precaches shell, WASM, Next.js chunks, CSS, and woff2 fonts during install and serves offline", async () => {
+  it("precaches shell, icons, favicon, WASM, Next.js chunks/fonts, evicts v2, and serves offline", async () => {
     const harness = createSwHarness();
-    await harness.dispatchInstall();
+    await harness.dispatchLifecycle("install");
+    await harness.dispatchLifecycle("activate");
 
+    expect(harness.deletedCaches).toEqual(["eincryptor-shell-v2"]);
     expect(harness.cacheMap.has("/")).toBe(true);
+    expect(harness.cacheMap.has("/favicon.ico")).toBe(true);
+    expect(harness.cacheMap.has("/icons/icon-512.png")).toBe(true);
+    expect(harness.cacheMap.has("/icons/icon.svg")).toBe(true);
     expect(harness.cacheMap.has("/wasm/eincryptor_core_bg.wasm")).toBe(true);
     expect(harness.cacheMap.has("/_next/static/chunks/main.js")).toBe(true);
     expect(harness.cacheMap.has("/_next/static/css/app.css")).toBe(true);
     expect(harness.cacheMap.has("/_next/static/media/inter.woff2")).toBe(true);
 
     harness.setOffline(true);
+
+    const faviconResp = await harness.dispatchFetch(
+      new Request("http://localhost:3000/favicon.ico?v=1")
+    );
+    expect(faviconResp?.status).toBe(200);
 
     const wasmResp = await harness.dispatchFetch(
       new Request("http://localhost:3000/wasm/eincryptor_core_bg.wasm?v=1")
