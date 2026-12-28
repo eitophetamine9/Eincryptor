@@ -1,5 +1,8 @@
 const CACHE_NAME = "eincryptor-shell-v4";
-const HASHED_ASSET_PATTERN = /[.-][0-9a-f]{8,}\./i;
+const HEX_HASHED_FILE_PATTERN =
+  /(?:^|[.-])[0-9a-f]{8,}(?:-[a-z0-9]+)?(?:\.[a-z0-9]+)+$/i;
+const VITE_HASHED_FILE_PATTERN =
+  /(?:^|[.-])(?=[A-Za-z0-9_-]{8}\.)(?=[A-Za-z0-9_-]*[0-9A-Z])[A-Za-z0-9_-]{8}\.(?:js|mjs|css|wasm|woff2?)$/;
 const PRECACHE_URLS = [
   "/",
   "/favicon.ico",
@@ -15,6 +18,32 @@ const PRECACHE_URLS = [
   "/icons/icon.svg",
 ];
 
+function normalizeAssetPath(rawPath) {
+  const clean = rawPath.split(/[?#]/)[0];
+  return clean || "";
+}
+
+function isHashedStaticAsset(rawPath) {
+  const pathname = normalizeAssetPath(rawPath);
+  if (
+    !pathname.startsWith("/_next/static/") &&
+    !pathname.startsWith("/assets/")
+  ) {
+    return false;
+  }
+  if (pathname.startsWith("/_next/static/development/")) {
+    return false;
+  }
+  const filename = pathname.slice(pathname.lastIndexOf("/") + 1);
+  if (!filename) {
+    return false;
+  }
+  return (
+    HEX_HASHED_FILE_PATTERN.test(filename) ||
+    VITE_HASHED_FILE_PATTERN.test(filename)
+  );
+}
+
 function isCacheableResponse(response) {
   return Boolean(response && response.status === 200 && response.type === "basic");
 }
@@ -28,11 +57,11 @@ function safeCachePut(key, response) {
 
 function extractStaticUrls(text) {
   const found = new Set();
-  const matches = text.match(/\/(?:_next\/static|assets)\/[^\s"'()<>]+/g);
+  const matches = text.match(/\/(?:_next\/static|assets)\/[^\s"'()<>\\]+/g);
   if (matches) {
     for (const match of matches) {
-      if (HASHED_ASSET_PATTERN.test(match)) {
-        found.add(match);
+      if (isHashedStaticAsset(match)) {
+        found.add(normalizeAssetPath(match));
       }
     }
   }
@@ -109,11 +138,12 @@ self.addEventListener("message", (event) => {
   if (!data || data.type !== "CACHE_ASSETS" || !Array.isArray(data.urls)) {
     return;
   }
-  const urls = data.urls.filter(
-    (item) =>
-      typeof item === "string" &&
-      (item.startsWith("/_next/static/") || item.startsWith("/assets/")) &&
-      HASHED_ASSET_PATTERN.test(item)
+  const urls = Array.from(
+    new Set(
+      data.urls
+        .filter((item) => typeof item === "string" && isHashedStaticAsset(item))
+        .map((item) => normalizeAssetPath(item))
+    )
   );
   if (urls.length === 0) {
     return;
@@ -164,10 +194,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname === "/favicon.ico" ||
     url.pathname === "/manifest.json";
 
-  const isHashedStatic =
-    (url.pathname.startsWith("/_next/static/") ||
-      url.pathname.startsWith("/assets/")) &&
-    HASHED_ASSET_PATTERN.test(url.pathname);
+  const isHashedStatic = isHashedStaticAsset(url.pathname);
 
   if (isNonHashedPrecache || isHashedStatic) {
     event.respondWith(

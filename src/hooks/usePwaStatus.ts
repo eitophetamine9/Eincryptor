@@ -7,7 +7,30 @@ export interface PwaStatus {
   readonly swRegistered: boolean;
 }
 
-const HASHED_ASSET_PATTERN = /[.-][0-9a-f]{8,}\./i;
+const HEX_HASHED_FILE_PATTERN =
+  /(?:^|[.-])[0-9a-f]{8,}(?:-[a-z0-9]+)?(?:\.[a-z0-9]+)+$/i;
+const VITE_HASHED_FILE_PATTERN =
+  /(?:^|[.-])(?=[A-Za-z0-9_-]{8}\.)(?=[A-Za-z0-9_-]*[0-9A-Z])[A-Za-z0-9_-]{8}\.(?:js|mjs|css|wasm|woff2?)$/;
+
+function isHashedStaticAsset(pathname: string): boolean {
+  if (
+    !pathname.startsWith("/_next/static/") &&
+    !pathname.startsWith("/assets/")
+  ) {
+    return false;
+  }
+  if (pathname.startsWith("/_next/static/development/")) {
+    return false;
+  }
+  const filename = pathname.slice(pathname.lastIndexOf("/") + 1);
+  if (!filename) {
+    return false;
+  }
+  return (
+    HEX_HASHED_FILE_PATTERN.test(filename) ||
+    VITE_HASHED_FILE_PATTERN.test(filename)
+  );
+}
 
 function collectLoadedStaticAssetPaths(): string[] {
   if (typeof performance === "undefined" || !performance.getEntriesByType) {
@@ -16,13 +39,17 @@ function collectLoadedStaticAssetPaths(): string[] {
   const paths = new Set<string>();
   const origin = window.location.origin;
   for (const entry of performance.getEntriesByType("resource")) {
-    const isNextStatic = entry.name.startsWith(`${origin}/_next/static/`);
-    const isViteAsset = entry.name.startsWith(`${origin}/assets/`);
-    if (isNextStatic || isViteAsset) {
-      const pathname = entry.name.slice(origin.length);
-      if (HASHED_ASSET_PATTERN.test(pathname)) {
-        paths.add(pathname);
-      }
+    if (!entry.name.startsWith(origin)) {
+      continue;
+    }
+    let pathname: string;
+    try {
+      pathname = new URL(entry.name).pathname;
+    } catch {
+      continue;
+    }
+    if (isHashedStaticAsset(pathname)) {
+      paths.add(pathname);
     }
   }
   return Array.from(paths);

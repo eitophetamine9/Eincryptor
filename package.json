@@ -19,7 +19,6 @@
     "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
-    "@vinext/cloudflare": "^1.5.1",
     "framer-motion": "^12.6.0",
     "lucide-react": "^0.487.0",
     "next": "^15.3.0",
@@ -37,6 +36,7 @@
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^6.4.0",
     "@vitejs/plugin-rsc": "^0.5.41",
+    "@vinext/cloudflare": "^1.5.1",
     "cf": "^1.4.0",
     "eslint": "^9.24.0",
     "eslint-config-next": "^15.3.0",
