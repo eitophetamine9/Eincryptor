@@ -39,17 +39,17 @@ function collectLoadedStaticAssetPaths(): string[] {
   const paths = new Set<string>();
   const origin = window.location.origin;
   for (const entry of performance.getEntriesByType("resource")) {
-    if (!entry.name.startsWith(origin)) {
-      continue;
-    }
-    let pathname: string;
+    let parsed: URL;
     try {
-      pathname = new URL(entry.name).pathname;
+      parsed = new URL(entry.name);
     } catch {
       continue;
     }
-    if (isHashedStaticAsset(pathname)) {
-      paths.add(pathname);
+    if (parsed.origin !== origin) {
+      continue;
+    }
+    if (isHashedStaticAsset(parsed.pathname)) {
+      paths.add(parsed.pathname);
     }
   }
   return Array.from(paths);

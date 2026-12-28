@@ -198,21 +198,19 @@ self.addEventListener("fetch", (event) => {
 
   if (isNonHashedPrecache || isHashedStatic) {
     event.respondWith(
-      caches
-        .match(request, isNonHashedPrecache ? { ignoreSearch: true } : undefined)
-        .then((cached) => {
-          if (cached) {
-            return cached;
-          }
-          return fetch(request)
-            .then((response) => {
-              if (isCacheableResponse(response)) {
-                event.waitUntil(safeCachePut(request, response.clone()));
-              }
-              return response;
-            })
-            .catch(() => Response.error());
-        })
+      caches.match(request, { ignoreSearch: true }).then((cached) => {
+        if (cached) {
+          return cached;
+        }
+        return fetch(request)
+          .then((response) => {
+            if (isCacheableResponse(response)) {
+              event.waitUntil(safeCachePut(url.pathname, response.clone()));
+            }
+            return response;
+          })
+          .catch(() => Response.error());
+      })
     );
     return;
   }

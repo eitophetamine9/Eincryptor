@@ -87,7 +87,7 @@ function createSwHarness(options?: { quotaExceeded?: boolean }) {
       const lookupKey = matchOptions?.ignoreSearch
         ? parsed.pathname
         : `${parsed.pathname}${parsed.search}`;
-      return cacheMap.get(lookupKey) ?? cacheMap.get(parsed.pathname);
+      return cacheMap.get(lookupKey);
     },
   };
 
@@ -344,6 +344,11 @@ describe("PWA manifest, icons, and offline service worker", () => {
       new Request("http://localhost:3000/_next/static/css/102ad61f078de9ee.css")
     );
     expect(nextCssResp?.status).toBe(200);
+
+    const queryHashedResp = await harness.dispatchFetch(
+      new Request("http://localhost:3000/_next/static/chunks/255-7494a9ede854e6b1.js?dpl=cf1")
+    );
+    expect(queryHashedResp?.status).toBe(200);
 
     const unhashedDevChunk = await harness.dispatchFetch(
       new Request("http://localhost:3000/_next/static/chunks/app/page.js")

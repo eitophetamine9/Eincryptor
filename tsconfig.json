@@ -29,5 +29,12 @@
     "**/*.tsx",
     ".next/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "crates", "dist", ".vinext", ".cloudflare/output"]
+  "exclude": [
+    "node_modules",
+    "crates",
+    "dist",
+    ".vinext",
+    ".cloudflare/output",
+    ".next/types/validator.ts"
+  ]
 }
