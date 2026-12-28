@@ -56,7 +56,7 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 | `src/lib/rate-limit.ts` | Bounded-memory fixed-window per-client rate limiter with expired-first then LRU eviction |
 | `src/lib/groq-client.ts` | Typed Groq chat completions client (`llama-3.3-70b-versatile`, `response_format: { type: "json_object" }`) |
 | `src/app/api/grade/route.ts` | `POST /api/grade` Node.js route handler orchestrating Stage 1 WASM + Stage 2 Groq |
-| `src/components/brand/` | `RaccoonBrandMark` (`16`/`32`/`64`/`512` PNG/SVG) and `RaccoonAsciiLogo` (hero ASCII pedestal + nav monogram) |
+| `src/components/brand/` | `RaccoonBrandMark` (`16`/`32`/`64`/`512` PNG/SVG), `RaccoonAsciiHero`, and `RaccoonNavMonogram` (`RaccoonAsciiLogo.tsx`) |
 | `src/components/layout/` | `NavigationShell` (desktop top pill nav + mobile floating bottom pill nav) and `ObsidianCard` |
 | `src/components/views/` | `OverviewView`, `CipherLabView`, `MorseTapperView`, `VisualCodesView`, `PuzzleGraderView` |
 | `src/data/` | Static reference tables (`fingerspelling.ts`, `morse-reference.ts`) cross-verified against Rust/WASM in tests |
@@ -163,7 +163,7 @@ Uses an `AbortController` paired with a monotonic `requestSeqRef` counter to can
 - **Icon Pipeline**: Transparent RGBA `512x512` (`icon-512.png`) and scaled transparent PNGs (`16`, `32`, `64`, `192`), full-bleed dark-emerald maskable `512x512` (`icon-maskable-512.png`), `180x180` Apple touch icon (`apple-touch-icon.png`), dual-entry `public/favicon.ico` (`16x16` + `32x32`), and scalable vector SVGs (`icon.svg`, `icon-maskable.svg`).
 - **`RaccoonBrandMark` (`src/components/brand/RaccoonBrandMark.tsx`)**: Renders `16`, `32`, `64`, or `512` px variants using `next/image` with `unoptimized` (serving directly from Service Worker cache offline), preserving `1:1` aspect ratio (`aspect-square`), class-based light/dark theming (`@custom-variant dark (&:where(.dark, .dark *));` in `src/app/globals.css`), and clean ARIA semantics.
 - **Service Worker (`public/sw.js`, cache `eincryptor-shell-v3`)**:
-  - `install`: Precaches `PRECACHE_URLS` (`/`, `/favicon.ico`, `/manifest.json`, `/wasm/eincryptor_core_bg.wasm`, and all `/icons/*`), then parses `/` HTML and linked CSS to precache all `/_next/static/` JS chunks, CSS bundles, and self-hosted `.woff2` fonts on first visit.
+  - `install`: Precaches `PRECACHE_URLS` (`/`, `/favicon.ico`, `/manifest.json`, `/wasm/eincryptor_core_bg.wasm`, and the 8 core `/icons/*` PNG/SVG assets), then parses `/` HTML and linked CSS to precache all `/_next/static/` JS chunks, CSS bundles, and self-hosted `.woff2` fonts on first visit.
   - `activate`: Deletes obsolete caches (`key !== CACHE_NAME`) and claims clients.
   - `message`: Accepts `CACHE_ASSETS` lists of `/_next/static/` paths discovered via `performance.getEntriesByType("resource")` in `usePwaStatus`.
   - `fetch`: Bypasses non-GET requests, cross-origin URLs, and `/api/*`. Serves cached WASM/icons/manifest (with `{ ignoreSearch: true }`) and `/_next/static/*` cache-first; uses network-first with cached fallback for navigations. All writes check `status === 200 && type === "basic"` and execute inside `event.waitUntil(...catch(() => {}))`.
@@ -172,7 +172,7 @@ Uses an `AbortController` paired with a monotonic `requestSeqRef` counter to can
 
 ## 8. Verification & Quality Gates
 
-All code is checked against strict TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), zero inline comments (`no-comments`), ESLint (`next/core-web-vitals`, `next/typescript`), and automated tests:
+Automated checks enforce strict TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint (`next/core-web-vitals`, `next/typescript`), and the Rust/Vitest suites below; zero inline comments in source files is enforced during pstack code reviews:
 
 | Suite | Command | Coverage |
 | --- | --- | --- |
