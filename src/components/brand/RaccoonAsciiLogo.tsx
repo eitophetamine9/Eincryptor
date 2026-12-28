@@ -1,5 +1,7 @@
 "use client";
 
+import { RaccoonBrandMark } from "@/components/brand/RaccoonBrandMark";
+
 export const HERO_RACCOON_ASCII = [
   "        .-----------.",
   "        |  _______  |",
@@ -25,7 +27,8 @@ export function RaccoonAsciiHero({
     <div className="relative mx-auto w-full max-w-[340px] overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0a0a0a]/95 px-4 py-5 shadow-[0_24px_80px_rgba(0,0,0,0.9)]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
       <div className="mb-3 flex items-center justify-between border-b border-white/[0.06] pb-2.5">
-        <span className="font-mono text-[10px] tracking-[0.2em] text-zinc-500 uppercase">
+        <span className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.2em] text-zinc-500 uppercase">
+          <RaccoonBrandMark size={16} framed={false} decorative />
           EINCRYPTOR // MASK-01
         </span>
         <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-zinc-400">
@@ -55,14 +58,7 @@ export function RaccoonAsciiHero({
 export function RaccoonNavMonogram() {
   return (
     <div className="flex items-center gap-2.5">
-      <div
-        aria-hidden="true"
-        className="flex h-8 w-8 flex-col items-center justify-center rounded-xl border border-white/[0.12] bg-[#111111] font-mono text-[7px] leading-[1.05] text-zinc-200 select-none"
-      >
-        <span>.===.</span>
-        <span>[o_o]</span>
-        <span>\=v=/</span>
-      </div>
+      <RaccoonBrandMark size={32} framed decorative />
       <div className="flex flex-col text-left">
         <span className="text-sm font-semibold tracking-[-0.03em] text-white">
           Eincryptor
