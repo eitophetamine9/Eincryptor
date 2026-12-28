@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+coverage/
+next-env.d.ts
+tsconfig.tsbuildinfo
+.env
+.env.local
+.env.*.local
+crates/eincryptor-core/target/
+*.log
+.DS_Store
+Thumbs.db
