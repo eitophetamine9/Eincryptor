@@ -24,7 +24,7 @@ Browser (PWA + Service Worker)
 ### 1. Deterministic Core (`crates/eincryptor-core`)
 - `caesar.rs`: Shifts ASCII alphabetic characters for `1..=25`, preserving case and non-letters.
 - `atbash.rs`: Involution mirror (`A<->Z`, `a<->z`).
-- `base64_codec.rs`: Standard Base64 UTF-8 encode/decode with whitespace trimming.
+- `base64_codec.rs`: Standard Base64 UTF-8 encode/decode stripping all whitespace characters before decoding.
 - `a1z26.rs`: Strict integer `1..=26` codec rejecting malformed separators, signs, decimals, and out-of-range tokens.
 - `morse.rs`: ITU International Morse table rejecting unknown sequences and delimiter-only input.
 - `braille.rs`: 6-dot bitmask lookup (`0x00..=0x3F`) returning `\uFFFD` for unmapped or out-of-range masks.

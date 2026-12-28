@@ -30,8 +30,8 @@ Eincryptor restricts Llama 3.3 70B (`llama-3.3-70b-versatile`) strictly to evalu
 
 ## API & Secrets Hardening
 
-- **Secrets**: `GROQ_API_KEY` is read exclusively in the Node.js route handler (`src/app/api/grade/route.ts`), never prefixed with `NEXT_PUBLIC_`, never imported in client bundles, and never echoed in error responses. `.env*` files are gitignored.
-- **Rate Limiting (`src/lib/rate-limit.ts`)**: Per-client sliding window (`20` requests / `60s`) with bounded map capacity (`1,000` entries max with expired-first then FIFO eviction) and 64-char client key truncation to prevent memory exhaustion.
+- **Secrets**: `GROQ_API_KEY` is read exclusively in the Node.js route handler (`src/app/api/grade/route.ts`), never prefixed with `NEXT_PUBLIC_`, never imported in client bundles, and never echoed in error responses. `.env`, `.env.local`, and `.env.*.local` files are gitignored.
+- **Rate Limiting (`src/lib/rate-limit.ts`)**: Per-client fixed window (`20` requests / `60s`) with bounded map capacity (`1,000` entries max with expired-first then LRU eviction) and 64-char client key truncation to prevent memory exhaustion.
 - **Sanitized Errors**: Upstream Groq or JSON failures return sanitized HTTP `502` / `503` responses with zero stack traces or secret leakage.
 
 ## Audit Status (2026-12-28)
