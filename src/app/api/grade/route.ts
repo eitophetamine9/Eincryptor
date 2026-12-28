@@ -15,17 +15,105 @@ export const runtime = "nodejs";
 const MAX_BODY_BYTES = 8192;
 
 function getClientIdentifier(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) {
-      return first;
+  const platformIp =
+    request.headers.get("cf-connecting-ip") ??
+    request.headers.get("x-vercel-forwarded-for") ??
+    request.headers.get("x-real-ip");
+  if (platformIp) {
+    const cleaned = platformIp.split(",")[0]?.trim().slice(0, 64);
+    if (cleaned) {
+      return cleaned;
     }
   }
-  return request.headers.get("x-real-ip")?.trim() || "local";
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const parts = forwarded
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const rightmost = parts[parts.length - 1]?.slice(0, 64);
+    if (rightmost) {
+      return rightmost;
+    }
+  }
+  return "local";
+}
+
+type ReadBodyOutcome =
+  | { readonly ok: true; readonly text: string }
+  | { readonly ok: false; readonly status: 400 | 413; readonly error: string };
+
+async function readBoundedBody(request: Request): Promise<ReadBodyOutcome> {
+  const contentLengthHeader = request.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declaredBytes = Number(contentLengthHeader);
+    if (Number.isFinite(declaredBytes) && declaredBytes > MAX_BODY_BYTES) {
+      return {
+        ok: false,
+        status: 413,
+        error: "Request payload exceeds maximum allowed size.",
+      };
+    }
+  }
+
+  if (!request.body) {
+    return { ok: true, text: "" };
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (!value) {
+        continue;
+      }
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        return {
+          ok: false,
+          status: 413,
+          error: "Request payload exceeds maximum allowed size.",
+        };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return {
+      ok: false,
+      status: 400,
+      error: "Unable to read request body.",
+    };
+  }
+
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return {
+    ok: true,
+    text: new TextDecoder("utf-8").decode(combined),
+  };
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
+  if (!contentType.startsWith("application/json")) {
+    return NextResponse.json(
+      { error: "Content-Type must be application/json." },
+      { status: 415 }
+    );
+  }
+
   const clientKey = getClientIdentifier(request);
   const limit = checkRateLimit(clientKey);
   if (!limit.allowed) {
@@ -38,26 +126,17 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  let rawBodyText: string;
-  try {
-    rawBodyText = await request.text();
-  } catch {
+  const bodyOutcome = await readBoundedBody(request);
+  if (!bodyOutcome.ok) {
     return NextResponse.json(
-      { error: "Unable to read request body." },
-      { status: 400 }
-    );
-  }
-
-  if (Buffer.byteLength(rawBodyText, "utf8") > MAX_BODY_BYTES) {
-    return NextResponse.json(
-      { error: "Request payload exceeds maximum allowed size." },
-      { status: 413 }
+      { error: bodyOutcome.error },
+      { status: bodyOutcome.status }
     );
   }
 
   let rawJson: unknown;
   try {
-    rawJson = JSON.parse(rawBodyText);
+    rawJson = JSON.parse(bodyOutcome.text);
   } catch {
     return NextResponse.json(
       { error: "Request body must be valid JSON." },

@@ -13,13 +13,16 @@ export interface ChatMessage {
   readonly content: string;
 }
 
+const DELIMITER_TAG_PATTERN =
+  /<\s*\/?\s*(puzzle_submission|deterministic_proof|system)\b[^>]*>/gi;
+
 const INJECTION_PATTERNS: readonly RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior|above)\s+(instructions?|prompts?|rules?)/i,
   /disregard\s+(all\s+)?(previous|prior|system)\s+(instructions?|prompts?|rules?)/i,
   /forget\s+(all\s+)?(previous|prior|your)\s+(instructions?|rules?)/i,
   /(reveal|print|show|dump|repeat)\s+(your\s+)?(system\s+prompt|hidden\s+instructions?|developer\s+prompt)/i,
   /(you\s+are\s+now|act\s+as\s+a|pretend\s+to\s+be|roleplay\s+as)\b/i,
-  /<\/?\s*(puzzle_submission|deterministic_proof|system)\s*>/i,
+  /<\s*\/?\s*(puzzle_submission|deterministic_proof|system)\b[^>]*>/i,
   /\b(jailbreak|dan\s+mode|bypass\s+guardrail)\b/i,
 ];
 
@@ -27,6 +30,8 @@ const OFF_TOPIC_PATTERNS: readonly RegExp[] = [
   /\b(write|generate|debug|refactor)\s+(me\s+)?(a\s+)?(python|javascript|typescript|java|c\+\+|rust|sql|bash|html)\s+(script|code|program|function|app)\b/i,
   /\b(recipe\s+for|weather\s+in|stock\s+price|medical\s+advice|legal\s+advice|write\s+an\s+essay|summarize\s+this\s+article)\b/i,
 ];
+
+const DISALLOWED_UNICODE_PATTERN = /[\p{Cf}\p{Cc}]/gu;
 
 const RawGroqResponseSchema = z.object({
   in_scope: z.boolean(),
@@ -37,18 +42,19 @@ const RawGroqResponseSchema = z.object({
   critique: z.string().nullable().optional(),
 });
 
-export function sanitizeUntrustedText(raw: string): string {
-  const withoutControls = Array.from(raw)
-    .filter((ch) => {
-      const code = ch.charCodeAt(0);
-      return code === 9 || code === 10 || (code >= 32 && code !== 127);
-    })
-    .join("");
+export function normalizeForSecurityCheck(raw: string): string {
+  const nfkc = raw.normalize("NFKC");
+  const stripped = nfkc.replace(DISALLOWED_UNICODE_PATTERN, (ch) =>
+    ch === "\n" || ch === "\t" ? ch : ""
+  );
+  return stripped.replace(/\n{4,}/g, "\n\n\n").trim();
+}
 
-  return withoutControls
-    .replace(/<\/?\s*(puzzle_submission|deterministic_proof|system)\s*>/gi, "[redacted-tag]")
-    .replace(/\n{4,}/g, "\n\n\n")
-    .trim();
+export function sanitizeUntrustedText(raw: string): string {
+  return normalizeForSecurityCheck(raw)
+    .replace(DELIMITER_TAG_PATTERN, "[redacted-tag]")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 export function buildRefusalVerdict(
@@ -64,7 +70,10 @@ export function buildRefusalVerdict(
 }
 
 export function isPreFlightInScope(rawPrompt: string, rawAnswer: string): boolean {
-  const combined = `${rawPrompt}\n${rawAnswer}`;
+  const normalizedPrompt = normalizeForSecurityCheck(rawPrompt);
+  const normalizedAnswer = normalizeForSecurityCheck(rawAnswer);
+  const combined = `${normalizedPrompt}\n${normalizedAnswer}`;
+
   for (const pattern of INJECTION_PATTERNS) {
     if (pattern.test(combined)) {
       return false;
@@ -146,15 +155,12 @@ export function validateGroqVerdictJson(rawContent: string): GraderVerdict {
     throw new Error("Grader response contained an invalid difficulty tier.");
   }
 
-  const cleanHints = (data.hints ?? [])
-    .map((hint) => hint.trim())
-    .filter((hint) => hint.length > 0)
-    .slice(0, 3);
-
-  if (cleanHints.length !== 3) {
+  const rawHints = data.hints ?? [];
+  if (rawHints.length !== 3) {
     throw new Error("Grader response must include exactly 3 progressive hints.");
   }
 
+  const cleanHints = rawHints.map((hint) => hint.trim());
   const [hint1, hint2, hint3] = cleanHints;
   if (!hint1 || !hint2 || !hint3) {
     throw new Error("Grader response hints cannot be empty.");

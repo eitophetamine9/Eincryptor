@@ -8,7 +8,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ObsidianCard } from "@/components/layout/ObsidianCard";
 import type { WasmEngineState } from "@/hooks/useWasmEngine";
 import type { CipherId, SolvabilityResult } from "@/types/cipher";
@@ -81,7 +81,30 @@ export function PuzzleGraderView({ engineState }: PuzzleGraderViewProps) {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  const abortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef<number>(0);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
+  }, []);
+
+  const cancelInFlight = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    requestSeqRef.current += 1;
+    setSubmitting(false);
+  };
+
   const handleGrade = async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    requestSeqRef.current += 1;
+    const seq = requestSeqRef.current;
+
     setError(null);
     setVerdict(null);
     setRevealedHints(0);
@@ -103,9 +126,32 @@ export function PuzzleGraderView({ engineState }: PuzzleGraderViewProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt, cipher, answer }),
+        signal: controller.signal,
       });
 
-      const payload: unknown = await response.json();
+      if (seq !== requestSeqRef.current) {
+        return;
+      }
+
+      let payload: unknown = null;
+      let jsonParsed = false;
+      try {
+        payload = await response.json();
+        jsonParsed = true;
+      } catch {
+        jsonParsed = false;
+      }
+
+      if (seq !== requestSeqRef.current) {
+        return;
+      }
+
+      if (!jsonParsed) {
+        setError(
+          `Server returned HTTP ${response.status} without a valid JSON response.`
+        );
+        return;
+      }
 
       if (response.ok) {
         const parsed = GradeSuccessResponseSchema.safeParse(payload);
@@ -125,9 +171,15 @@ export function PuzzleGraderView({ engineState }: PuzzleGraderViewProps) {
         }
         setError(parsedErr.data.error);
       } else {
-        setError("Grading request failed.");
+        setError(`Grading request failed (HTTP ${response.status}).`);
       }
-    } catch {
+    } catch (err: unknown) {
+      if (
+        seq !== requestSeqRef.current ||
+        (err instanceof DOMException && err.name === "AbortError")
+      ) {
+        return;
+      }
       if (engineState.status === "error") {
         setError(`Offline and WASM unavailable: ${engineState.message}`);
       } else {
@@ -136,7 +188,10 @@ export function PuzzleGraderView({ engineState }: PuzzleGraderViewProps) {
         );
       }
     } finally {
-      setSubmitting(false);
+      if (seq === requestSeqRef.current) {
+        setSubmitting(false);
+        abortRef.current = null;
+      }
     }
   };
 
@@ -163,9 +218,11 @@ export function PuzzleGraderView({ engineState }: PuzzleGraderViewProps) {
             key={preset.label}
             type="button"
             onClick={() => {
+              cancelInFlight();
               setPrompt(preset.prompt);
               setCipher(preset.cipher);
               setAnswer(preset.answer);
+              setSolvability(null);
               setVerdict(null);
               setError(null);
               setRevealedHints(0);
