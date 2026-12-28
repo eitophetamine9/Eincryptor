@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+coverage/
+.env
+.env.local
+.env.*.local
+crates/eincryptor-core/target/
+*.log
+.DS_Store
+Thumbs.db
