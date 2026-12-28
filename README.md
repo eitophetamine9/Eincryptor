@@ -93,6 +93,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run start` | Run the Next.js production build locally |
 | `npm run dev:vinext` | Run the Vite/Vinext dev server (`http://localhost:3001`) |
 | `npm run build:vinext` | Build the Cloudflare Workers bundle and static assets via Vite + `@cloudflare/vite-plugin` |
+| `npm run start:vinext` | Preview the built Cloudflare Worker locally (`vite preview`) |
 | `npm run deploy:vinext` | Build and deploy to Cloudflare Workers |
 | `npm run build:wasm` | Recompile the Rust cipher core into WebAssembly |
 | `npm test` | Run the JavaScript/TypeScript test suite |
@@ -105,7 +106,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 Eincryptor deploys natively to **Cloudflare Workers** (`https://eincryptor.phtmn.workers.dev`) using [`vinext`](https://github.com/cloudflare/vinext), `@cloudflare/vite-plugin`, and Cloudflare Workers Builds on every push to `main`:
 
 - **Build command:** `npm run build:vinext`
-- **Deploy command:** `npx cf deploy --prebuilt`
+- **Deploy command:** `npx cf deploy --prebuilt --force`
 - **Required Secret (for Stage 2 AI Grading):** Add `GROQ_API_KEY` under **Workers & Pages → `eincryptor` → Settings → Variables and Secrets** (Type: **Secret**). Stage 1 deterministic Rust/WASM solvability runs on Cloudflare Workers even without `GROQ_API_KEY`.
 
 ## Going Deeper

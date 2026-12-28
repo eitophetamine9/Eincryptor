@@ -66,7 +66,7 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 | `src/components/views/` | `OverviewView`, `CipherLabView`, `MorseTapperView`, `VisualCodesView`, `PuzzleGraderView` |
 | `src/data/` | Static reference tables (`fingerspelling.ts`, `morse-reference.ts`, `runes.ts`, `walkthrough.ts`) |
 | `src/hooks/` | `useWasmEngine`, `usePwaStatus`, `useDetectiveBgm`, and `useWalkthrough` |
-| `src/types/` | Zod runtime schemas and inferred domain types (`cipher.ts`, `grader.ts`, `navigation.ts`) |
+| `src/types/` | Zod runtime schemas, inferred domain types (`cipher.ts`, `grader.ts`, `navigation.ts`), and `*.wasm` module declaration (`wasm.d.ts`) |
 | `public/` | `manifest.json`, `sw.js`, `favicon.ico`, `icons/`, `audio/detective-noir.mp3`, `wasm/eincryptor_core_bg.wasm` |
 | `tests/` | Vitest suites (`wasm.test.ts`, `fingerspelling.test.ts`, `morse-audio.test.ts`, `bgm.test.ts`, `grade-api.test.ts`, `pwa.test.ts`, `walkthrough.test.ts`) |
 
@@ -177,7 +177,7 @@ JavaScript `number` arguments crossing into Rust `u8` WASM parameters truncate m
 ## 8. Cloudflare Workers Deployment (`vinext` + `cf`)
 
 Eincryptor builds for Cloudflare Workers (`https://eincryptor.phtmn.workers.dev`) using `vinext`, Vite 8, `@cloudflare/vite-plugin`, and `cf`:
-- **`cloudflare.config.ts`**: Configures Worker `eincryptor` with `compatibilityDate: "2026-12-28"`, `compatibilityFlags: ["nodejs_compat"]`, full observability (`observability.enabled: true` and `observability.traces.enabled: true`), and `assets.runWorkerFirst` exclusions for `/_next/static/*`, `/assets/*`, `/icons/*`, `/audio/*`, `/wasm/*`, `/favicon.ico`, `/manifest.json`, and `/sw.js` so static assets serve directly from Cloudflare's edge with zero Worker CPU overhead.
+- **`cloudflare.config.ts`**: Configures Worker `eincryptor` with `compatibilityDate: "2026-12-28"`, `compatibilityFlags: ["nodejs_compat"]`, full observability (`observability.enabled: true` and `observability.traces.enabled: true`), and `assets.runWorkerFirst` exclusions for `/_next/static/*`, `/*/_next/static/*`, `/assets/*`, `/icons/*`, `/audio/*`, `/wasm/*`, `/favicon.ico`, `/manifest.json`, and `/sw.js` so static assets serve directly from Cloudflare's edge with zero Worker CPU overhead.
 - **Precompiled WASM Binding**: Because Cloudflare Workers disallows runtime `WebAssembly.compile` from dynamic buffers and has no local filesystem, `vite.config.ts` aliases `@/lib/wasm-server` to `src/lib/wasm-server-worker.ts`, which statically imports `src/wasm/eincryptor_core_bg.wasm` as a Cloudflare `"wasm"` module part and initializes it synchronously via `initSync({ module: wasmModule })`.
 - **Secrets**: `GROQ_API_KEY` is configured as an encrypted Worker Secret in the Cloudflare Dashboard and automatically exposed on `process.env.GROQ_API_KEY` via `nodejs_compat`.
 
