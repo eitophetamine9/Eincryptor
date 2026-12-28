@@ -1,7 +1,13 @@
 {
   "name": "eincryptor-core",
   "type": "module",
+  "description": "Deterministic Rust/WASM cryptographic cipher, Braille, and ARG puzzle solvability engine for Eincryptor.",
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eitophetamine9/Eincryptor"
+  },
   "files": [
     "eincryptor_core_bg.wasm",
     "eincryptor_core.js",

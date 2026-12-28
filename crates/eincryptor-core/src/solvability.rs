@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{a1z26, atbash, base64_codec, braille, caesar, morse};
+use crate::{
+    a1z26, atbash, base64_codec, binary_codec, braille, caesar, hex_codec, morse, rail_fence,
+    rot47, runic,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SolvabilityResult {
@@ -238,6 +241,110 @@ fn try_braille(candidates: &[String], expected: &str) -> Option<SolvabilityResul
     None
 }
 
+fn try_runic(candidates: &[String], expected: &str) -> Option<SolvabilityResult> {
+    let norm_answer = normalize(expected);
+    for candidate in candidates {
+        if let Ok(decoded) = runic::decode(candidate) {
+            if answers_match(&decoded, expected) {
+                return Some(SolvabilityResult {
+                    solvable: true,
+                    matched_cipher: "runic".to_string(),
+                    detected_shift: None,
+                    normalized_decoded: normalize(&decoded),
+                    normalized_answer: norm_answer,
+                    reasoning: "Deterministic Elder Futhark runic decode matched the target answer."
+                        .to_string(),
+                });
+            }
+        }
+    }
+    None
+}
+
+fn try_hex(candidates: &[String], expected: &str) -> Option<SolvabilityResult> {
+    let norm_answer = normalize(expected);
+    for candidate in candidates {
+        if let Ok(decoded) = hex_codec::decode(candidate) {
+            if answers_match(&decoded, expected) {
+                return Some(SolvabilityResult {
+                    solvable: true,
+                    matched_cipher: "hex".to_string(),
+                    detected_shift: None,
+                    normalized_decoded: normalize(&decoded),
+                    normalized_answer: norm_answer,
+                    reasoning: "Deterministic hexadecimal decode matched the target answer."
+                        .to_string(),
+                });
+            }
+        }
+    }
+    None
+}
+
+fn try_binary(candidates: &[String], expected: &str) -> Option<SolvabilityResult> {
+    let norm_answer = normalize(expected);
+    for candidate in candidates {
+        if let Ok(decoded) = binary_codec::decode(candidate) {
+            if answers_match(&decoded, expected) {
+                return Some(SolvabilityResult {
+                    solvable: true,
+                    matched_cipher: "binary".to_string(),
+                    detected_shift: None,
+                    normalized_decoded: normalize(&decoded),
+                    normalized_answer: norm_answer,
+                    reasoning: "Deterministic 8-bit binary decode matched the target answer."
+                        .to_string(),
+                });
+            }
+        }
+    }
+    None
+}
+
+fn try_rot47(candidates: &[String], expected: &str) -> Option<SolvabilityResult> {
+    let norm_answer = normalize(expected);
+    for candidate in candidates {
+        let decoded = rot47::transform(candidate);
+        if decoded != *candidate && answers_match(&decoded, expected) {
+            return Some(SolvabilityResult {
+                solvable: true,
+                matched_cipher: "rot47".to_string(),
+                detected_shift: None,
+                normalized_decoded: normalize(&decoded),
+                normalized_answer: norm_answer,
+                reasoning: "Deterministic ROT47 transform matched the target answer.".to_string(),
+            });
+        }
+    }
+    None
+}
+
+fn try_rail_fence(candidates: &[String], expected: &str) -> Option<SolvabilityResult> {
+    let norm_answer = normalize(expected);
+    for candidate in candidates {
+        if candidate.chars().count() < 3 {
+            continue;
+        }
+        for rails in 2..=10u8 {
+            if let Ok(decoded) = rail_fence::decode(candidate, rails) {
+                if decoded != *candidate && answers_match(&decoded, expected) {
+                    return Some(SolvabilityResult {
+                        solvable: true,
+                        matched_cipher: "railfence".to_string(),
+                        detected_shift: None,
+                        normalized_decoded: normalize(&decoded),
+                        normalized_answer: norm_answer,
+                        reasoning: format!(
+                            "Deterministic Rail Fence decode with {rails} rails matched the target answer."
+                        ),
+                    });
+                }
+            }
+        }
+    }
+    None
+}
+
 pub fn verify(prompt: &str, cipher: &str, answer: &str) -> SolvabilityResult {
     let norm_answer = normalize(answer);
     let cipher_key = cipher.trim().to_ascii_lowercase();
@@ -266,12 +373,22 @@ pub fn verify(prompt: &str, cipher: &str, answer: &str) -> SolvabilityResult {
         "a1z26" => try_a1z26(&candidates, answer),
         "morse" => try_morse(&candidates, answer),
         "braille" => try_braille(&candidates, answer),
-        "auto" => try_base64(&candidates, answer)
+        "runic" => try_runic(&candidates, answer),
+        "hex" => try_hex(&candidates, answer),
+        "binary" => try_binary(&candidates, answer),
+        "rot47" => try_rot47(&candidates, answer),
+        "railfence" => try_rail_fence(&candidates, answer),
+        "auto" => try_runic(&candidates, answer)
+            .or_else(|| try_binary(&candidates, answer))
+            .or_else(|| try_hex(&candidates, answer))
+            .or_else(|| try_base64(&candidates, answer))
             .or_else(|| try_morse(&candidates, answer))
             .or_else(|| try_a1z26(&candidates, answer))
             .or_else(|| try_braille(&candidates, answer))
             .or_else(|| try_atbash(&candidates, answer))
-            .or_else(|| try_caesar(&candidates, answer)),
+            .or_else(|| try_caesar(&candidates, answer))
+            .or_else(|| try_rot47(&candidates, answer))
+            .or_else(|| try_rail_fence(&candidates, answer)),
         _ => None,
     };
 
@@ -330,6 +447,29 @@ mod tests {
         let empty_res = verify("", "", "");
         assert!(!empty_res.solvable);
         assert_eq!(empty_res.matched_cipher, "auto");
+    }
+
+    #[test]
+    fn verifies_auto_detected_runic_hex_binary_railfence_and_rot47() {
+        let runic_res = verify("Stone tablet: ᚦᛁᛜ ᚱᚢᚾᛖ", "auto", "THING RUNE");
+        assert!(runic_res.solvable);
+        assert_eq!(runic_res.matched_cipher, "runic");
+
+        let hex_res = verify("Dump: 48 45 4C 4C 4F", "auto", "HELLO");
+        assert!(hex_res.solvable);
+        assert_eq!(hex_res.matched_cipher, "hex");
+
+        let bin_res = verify("01001000 01001001", "auto", "HI");
+        assert!(bin_res.solvable);
+        assert_eq!(bin_res.matched_cipher, "binary");
+
+        let rail_res = verify("WECRLTEERDSOEEFEAOCAIVDEN", "auto", "WEAREDISCOVEREDFLEEATONCE");
+        assert!(rail_res.solvable);
+        assert_eq!(rail_res.matched_cipher, "railfence");
+
+        let rot_res = verify("t:?4CJAE@C", "rot47", "Eincryptor");
+        assert!(rot_res.solvable);
+        assert_eq!(rot_res.matched_cipher, "rot47");
     }
 
     #[test]
