@@ -3,9 +3,22 @@
 import { ArrowLeftRight, Check, Copy, Eraser, Layers } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ObsidianCard } from "@/components/layout/ObsidianCard";
+import { ELDER_FUTHARK_RUNES } from "@/data/runes";
 import type { WasmEngineState } from "@/hooks/useWasmEngine";
 
-type WorkbenchCipher = "caesar" | "atbash" | "base64" | "a1z26" | "morse";
+type WorkbenchCipher =
+  | "caesar"
+  | "runic"
+  | "vigenere"
+  | "atbash"
+  | "base64"
+  | "a1z26"
+  | "morse"
+  | "hex"
+  | "binary"
+  | "railfence"
+  | "rot47";
+
 type CodecDirection = "encode" | "decode";
 
 interface CipherLabViewProps {
@@ -22,6 +35,18 @@ const CIPHER_OPTIONS: readonly {
     id: "caesar",
     label: "Caesar",
     sampleInput: "KHOOR ZRUOG",
+    sampleDirection: "decode",
+  },
+  {
+    id: "runic",
+    label: "Runic",
+    sampleInput: "ᚦᛁᛜ ᚱᚢᚾᛖ",
+    sampleDirection: "decode",
+  },
+  {
+    id: "vigenere",
+    label: "Vigenère",
+    sampleInput: "Lxfopv ef Rnhr!",
     sampleDirection: "decode",
   },
   {
@@ -48,12 +73,38 @@ const CIPHER_OPTIONS: readonly {
     sampleInput: "... --- ... / .- .-. --.",
     sampleDirection: "decode",
   },
+  {
+    id: "hex",
+    label: "Hex",
+    sampleInput: "4F 42 53 49 44 49 41 4E",
+    sampleDirection: "decode",
+  },
+  {
+    id: "binary",
+    label: "Binary",
+    sampleInput: "01000001 01010010 01000111",
+    sampleDirection: "decode",
+  },
+  {
+    id: "railfence",
+    label: "Rail Fence",
+    sampleInput: "WECRLTEERDSOEEFEAOCAIVDEN",
+    sampleDirection: "decode",
+  },
+  {
+    id: "rot47",
+    label: "ROT47",
+    sampleInput: "t:?4CJAE@C",
+    sampleDirection: "decode",
+  },
 ];
 
 export function CipherLabView({ engineState }: CipherLabViewProps) {
   const [cipher, setCipher] = useState<WorkbenchCipher>("caesar");
   const [direction, setDirection] = useState<CodecDirection>("decode");
   const [shift, setShift] = useState<number>(3);
+  const [vigenereKey, setVigenereKey] = useState<string>("LEMON");
+  const [rails, setRails] = useState<number>(3);
   const [input, setInput] = useState<string>("KHOOR ZRUOG");
   const [showBruteForce, setShowBruteForce] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
@@ -88,6 +139,24 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
           ? { ok: true, output: res.value }
           : { ok: false, error: res.error };
       }
+      case "runic": {
+        if (direction === "encode") {
+          return { ok: true, output: engine.runicEncode(input) };
+        }
+        const res = engine.runicDecode(input);
+        return res.ok
+          ? { ok: true, output: res.value }
+          : { ok: false, error: res.error };
+      }
+      case "vigenere": {
+        const res =
+          direction === "encode"
+            ? engine.vigenereEncode(input, vigenereKey)
+            : engine.vigenereDecode(input, vigenereKey);
+        return res.ok
+          ? { ok: true, output: res.value }
+          : { ok: false, error: res.error };
+      }
       case "atbash":
         return { ok: true, output: engine.atbashTransform(input) };
       case "base64": {
@@ -117,12 +186,41 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
           ? { ok: true, output: res.value }
           : { ok: false, error: res.error };
       }
+      case "hex": {
+        if (direction === "encode") {
+          return { ok: true, output: engine.hexEncode(input) };
+        }
+        const res = engine.hexDecode(input);
+        return res.ok
+          ? { ok: true, output: res.value }
+          : { ok: false, error: res.error };
+      }
+      case "binary": {
+        if (direction === "encode") {
+          return { ok: true, output: engine.binaryEncode(input) };
+        }
+        const res = engine.binaryDecode(input);
+        return res.ok
+          ? { ok: true, output: res.value }
+          : { ok: false, error: res.error };
+      }
+      case "railfence": {
+        const res =
+          direction === "encode"
+            ? engine.railFenceEncode(input, rails)
+            : engine.railFenceDecode(input, rails);
+        return res.ok
+          ? { ok: true, output: res.value }
+          : { ok: false, error: res.error };
+      }
+      case "rot47":
+        return { ok: true, output: engine.rot47Transform(input) };
       default: {
         const _exhaustive: never = cipher;
         return _exhaustive;
       }
     }
-  }, [cipher, direction, engineState, input, shift]);
+  }, [cipher, direction, engineState, input, rails, shift, vigenereKey]);
 
   const bruteForceRows = useMemo(() => {
     if (
@@ -184,7 +282,7 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="font-mono text-[11px] tracking-[0.16em] text-zinc-500 uppercase">
-            Deterministic Rust/WASM Workbench
+            11 Deterministic Rust/WASM Codecs
           </span>
           <h1 className="mt-1 bg-gradient-to-b from-white to-zinc-400 bg-clip-text text-3xl font-semibold tracking-[-0.04em] text-transparent">
             Cipher Lab
@@ -282,6 +380,55 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
         </ObsidianCard>
       ) : null}
 
+      {cipher === "vigenere" ? (
+        <ObsidianCard className="p-4 sm:p-5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <label
+              htmlFor="vigenere-key-input"
+              className="font-mono text-xs text-zinc-400 uppercase"
+            >
+              Keyword (A-Z)
+            </label>
+            <input
+              id="vigenere-key-input"
+              type="text"
+              maxLength={48}
+              value={vigenereKey}
+              onChange={(event) => setVigenereKey(event.target.value)}
+              placeholder="Enter keyword..."
+              className="min-h-11 w-full rounded-2xl border border-white/[0.1] bg-[#111111] px-4 font-mono text-sm text-white uppercase placeholder:text-zinc-600 focus:border-white/30 focus:outline-none sm:max-w-xs"
+            />
+          </div>
+        </ObsidianCard>
+      ) : null}
+
+      {cipher === "railfence" ? (
+        <ObsidianCard className="p-4 sm:p-5">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="rail-count-slider"
+                className="font-mono text-xs text-zinc-400 uppercase"
+              >
+                Rail Count (2-10)
+              </label>
+              <span className="rounded-full border border-white/[0.12] bg-[#111111] px-3 py-0.5 font-mono text-xs font-medium text-white">
+                {rails} RAILS
+              </span>
+            </div>
+            <input
+              id="rail-count-slider"
+              type="range"
+              min={2}
+              max={10}
+              value={rails}
+              onChange={(event) => setRails(Number(event.target.value))}
+              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-zinc-800 accent-white"
+            />
+          </div>
+        </ObsidianCard>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ObsidianCard>
           <div className="mb-3 flex items-center justify-between">
@@ -314,10 +461,9 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
             placeholder="Enter plaintext or ciphertext..."
             className="w-full resize-none rounded-2xl border border-white/[0.08] bg-[#111111] p-4 font-mono text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:border-white/30 focus:outline-none"
           />
-          {cipher === "atbash" ? (
+          {cipher === "atbash" || cipher === "rot47" ? (
             <p className="mt-2 font-mono text-[11px] text-zinc-500">
-              Atbash is symmetric: encoding and decoding apply the same A-Z
-              mirror transform.
+              Symmetric transform: encode and decode apply the same involution.
             </p>
           ) : null}
         </ObsidianCard>
@@ -390,6 +536,40 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
           </div>
         </ObsidianCard>
       </div>
+
+      {cipher === "runic" ? (
+        <ObsidianCard>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-medium text-white">
+              Elder Futhark Runic Keypad
+            </h2>
+            <span className="font-mono text-[11px] text-zinc-500">
+              TAP TO APPEND RUNE
+            </span>
+          </div>
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8">
+            {ELDER_FUTHARK_RUNES.map((entry) => (
+              <button
+                key={entry.rune}
+                type="button"
+                onClick={() => {
+                  setDirection("decode");
+                  setInput((prev) => `${prev}${entry.rune}`);
+                }}
+                className="flex min-h-14 flex-col items-center justify-center rounded-xl border border-white/[0.07] bg-[#111111] px-2 py-1.5 transition-colors hover:border-white/[0.25] hover:bg-white/[0.06]"
+                aria-label={`${entry.name} (${entry.latin})`}
+              >
+                <span className="text-lg leading-none text-white">
+                  {entry.rune}
+                </span>
+                <span className="mt-1 font-mono text-[10px] text-zinc-400">
+                  {entry.latin}
+                </span>
+              </button>
+            ))}
+          </div>
+        </ObsidianCard>
+      ) : null}
 
       {showBruteForce && bruteForceRows.length > 0 ? (
         <ObsidianCard>

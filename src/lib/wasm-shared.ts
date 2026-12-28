@@ -18,6 +18,17 @@ export interface EincryptorEngine {
   morseEncode(input: string): string;
   morseDecode(input: string): WasmResult<string>;
   brailleLookup(bits: number): string;
+  runicEncode(input: string): string;
+  runicDecode(input: string): WasmResult<string>;
+  vigenereEncode(input: string, key: string): WasmResult<string>;
+  vigenereDecode(input: string, key: string): WasmResult<string>;
+  hexEncode(input: string): string;
+  hexDecode(input: string): WasmResult<string>;
+  binaryEncode(input: string): string;
+  binaryDecode(input: string): WasmResult<string>;
+  railFenceEncode(input: string, rails: number): WasmResult<string>;
+  railFenceDecode(input: string, rails: number): WasmResult<string>;
+  rot47Transform(input: string): string;
   verifyPuzzleSolvability(
     prompt: string,
     cipher: CipherId,
@@ -57,6 +68,10 @@ function isValidCaesarShift(shift: number): boolean {
 
 function isValidBrailleMask(bits: number): boolean {
   return Number.isInteger(bits) && bits >= 0 && bits <= 63;
+}
+
+function isValidRailCount(rails: number): boolean {
+  return Number.isInteger(rails) && rails >= 2 && rails <= 10;
 }
 
 export function createEngine(): EincryptorEngine {
@@ -109,6 +124,51 @@ export function createEngine(): EincryptorEngine {
         return UNMAPPED_BRAILLE;
       }
       return wasm.braille_lookup(bits);
+    },
+    runicEncode(input: string): string {
+      return wasm.runic_encode(input);
+    },
+    runicDecode(input: string): WasmResult<string> {
+      return runSafe(() => wasm.runic_decode(input));
+    },
+    vigenereEncode(input: string, key: string): WasmResult<string> {
+      return runSafe(() => wasm.vigenere_encode(input, key));
+    },
+    vigenereDecode(input: string, key: string): WasmResult<string> {
+      return runSafe(() => wasm.vigenere_decode(input, key));
+    },
+    hexEncode(input: string): string {
+      return wasm.hex_encode(input);
+    },
+    hexDecode(input: string): WasmResult<string> {
+      return runSafe(() => wasm.hex_decode(input));
+    },
+    binaryEncode(input: string): string {
+      return wasm.binary_encode(input);
+    },
+    binaryDecode(input: string): WasmResult<string> {
+      return runSafe(() => wasm.binary_decode(input));
+    },
+    railFenceEncode(input: string, rails: number): WasmResult<string> {
+      if (!isValidRailCount(rails)) {
+        return {
+          ok: false,
+          error: "Rail Fence rail count must be an integer between 2 and 10",
+        };
+      }
+      return runSafe(() => wasm.rail_fence_encode(input, rails));
+    },
+    railFenceDecode(input: string, rails: number): WasmResult<string> {
+      if (!isValidRailCount(rails)) {
+        return {
+          ok: false,
+          error: "Rail Fence rail count must be an integer between 2 and 10",
+        };
+      }
+      return runSafe(() => wasm.rail_fence_decode(input, rails));
+    },
+    rot47Transform(input: string): string {
+      return wasm.rot47_transform(input);
     },
     verifyPuzzleSolvability(
       prompt: string,
