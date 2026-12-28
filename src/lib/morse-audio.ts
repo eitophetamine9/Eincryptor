@@ -6,10 +6,16 @@ export interface MorsePlaybackCallbacks {
   readonly onComplete?: () => void;
 }
 
+interface ScheduledTone {
+  readonly osc: OscillatorNode;
+  readonly gain: GainNode;
+}
+
 export class MorseAudioSynth {
   private ctx: AudioContext | null = null;
   private activeOsc: OscillatorNode | null = null;
   private activeGain: GainNode | null = null;
+  private scheduledTones: ScheduledTone[] = [];
   private playbackTimers: number[] = [];
   private frequencyHz = 650;
   private muted = false;
@@ -23,10 +29,14 @@ export class MorseAudioSynth {
       if (!AudioCtor) {
         return null;
       }
-      this.ctx = new AudioCtor();
+      try {
+        this.ctx = new AudioCtor();
+      } catch {
+        return null;
+      }
     }
     if (this.ctx.state === "suspended") {
-      void this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
@@ -97,6 +107,21 @@ export class MorseAudioSynth {
       window.clearTimeout(timer);
     }
     this.playbackTimers = [];
+
+    for (const tone of this.scheduledTones) {
+      try {
+        tone.osc.stop();
+      } catch {
+        tone.osc.disconnect();
+      }
+      try {
+        tone.osc.disconnect();
+        tone.gain.disconnect();
+      } catch {
+        continue;
+      }
+    }
+    this.scheduledTones = [];
     this.stopLiveTone();
   }
 
@@ -142,29 +167,48 @@ export class MorseAudioSynth {
       gain.connect(ctx.destination);
       osc.start(startSec);
       osc.stop(endSec + 0.005);
+      this.scheduledTones.push({ osc, gain });
     };
 
-    for (let i = 0; i < trimmed.length; i += 1) {
-      const token = trimmed[i];
-      if (token === ".") {
-        scheduleBeep(offsetMs, unitMs);
-        scheduleVisual(offsetMs, true);
-        scheduleVisual(offsetMs + unitMs, false);
-        offsetMs += unitMs * 2;
-      } else if (token === "-") {
-        const dashMs = unitMs * 3;
-        scheduleBeep(offsetMs, dashMs);
-        scheduleVisual(offsetMs, true);
-        scheduleVisual(offsetMs + dashMs, false);
-        offsetMs += dashMs + unitMs;
-      } else if (token === "/") {
-        offsetMs += unitMs * 4;
-      } else if (token === " ") {
-        offsetMs += unitMs * 2;
+    const words = trimmed
+      .split("/")
+      .map((word) => word.trim().split(/\s+/).filter(Boolean))
+      .filter((letters) => letters.length > 0);
+
+    for (let w = 0; w < words.length; w += 1) {
+      const letters = words[w];
+      if (!letters) {
+        continue;
+      }
+      for (let l = 0; l < letters.length; l += 1) {
+        const symbol = letters[l];
+        if (!symbol) {
+          continue;
+        }
+        for (let s = 0; s < symbol.length; s += 1) {
+          const ch = symbol[s];
+          const dur = ch === "-" ? unitMs * 3 : ch === "." ? unitMs : 0;
+          if (dur > 0) {
+            scheduleBeep(offsetMs, dur);
+            scheduleVisual(offsetMs, true);
+            scheduleVisual(offsetMs + dur, false);
+            offsetMs += dur;
+            if (s < symbol.length - 1) {
+              offsetMs += unitMs;
+            }
+          }
+        }
+        if (l < letters.length - 1) {
+          offsetMs += unitMs * 3;
+        }
+      }
+      if (w < words.length - 1) {
+        offsetMs += unitMs * 7;
       }
     }
 
     const endId = window.setTimeout(() => {
+      this.scheduledTones = [];
       callbacks?.onSignalChange?.(false);
       callbacks?.onComplete?.();
     }, offsetMs + 20);
@@ -174,8 +218,9 @@ export class MorseAudioSynth {
   public dispose(): void {
     this.stopQueue();
     if (this.ctx) {
-      void this.ctx.close();
+      const ctx = this.ctx;
       this.ctx = null;
+      ctx.close().catch(() => {});
     }
   }
 }

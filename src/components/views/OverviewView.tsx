@@ -90,7 +90,7 @@ export function OverviewView({ engineState, onNavigate }: OverviewViewProps) {
           </div>
 
           <motion.div style={{ y: pedestalY }} className="lg:col-span-5">
-            <RaccoonAsciiHero />
+            <RaccoonAsciiHero verified={engineState.status === "ready"} />
           </motion.div>
         </div>
       </div>
@@ -112,9 +112,15 @@ export function OverviewView({ engineState, onNavigate }: OverviewViewProps) {
                   WebAssembly.
                 </p>
               </div>
-              <span className="shrink-0 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 font-mono text-[10px] font-medium text-[#4ade80]">
-                PASS
-              </span>
+              {engineState.status === "ready" ? (
+                <span className="shrink-0 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 font-mono text-[10px] font-medium text-[#4ade80]">
+                  PASS
+                </span>
+              ) : (
+                <span className="shrink-0 rounded-full border border-white/[0.1] bg-[#111111] px-2.5 py-1 font-mono text-[10px] font-medium text-zinc-400">
+                  INIT
+                </span>
+              )}
             </div>
 
             <div className="rounded-2xl border border-white/[0.08] bg-[#111111] p-4 font-mono text-xs">

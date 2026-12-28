@@ -22,14 +22,21 @@ interface MorseTapperViewProps {
   readonly engineState: WasmEngineState;
 }
 
+interface MorseBufferState {
+  readonly sequence: string;
+  readonly pending: string;
+}
+
 export function MorseTapperView({ engineState }: MorseTapperViewProps) {
   const synthRef = useRef<MorseAudioSynth | null>(null);
   const pressStartRef = useRef<number | null>(null);
   const letterTimerRef = useRef<number | null>(null);
   const holdRafRef = useRef<number | null>(null);
 
-  const [morseSequence, setMorseSequence] = useState<string>("... --- ...");
-  const [currentSymbol, setCurrentSymbol] = useState<string>("");
+  const [buffer, setBuffer] = useState<MorseBufferState>({
+    sequence: "... --- ...",
+    pending: "",
+  });
   const [isPressed, setIsPressed] = useState<boolean>(false);
   const [holdMs, setHoldMs] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -53,9 +60,9 @@ export function MorseTapperView({ engineState }: MorseTapperViewProps) {
   }, []);
 
   const combinedMorse = useMemo(() => {
-    const parts = [morseSequence.trim(), currentSymbol.trim()].filter(Boolean);
+    const parts = [buffer.sequence.trim(), buffer.pending.trim()].filter(Boolean);
     return parts.join(" ");
-  }, [morseSequence, currentSymbol]);
+  }, [buffer]);
 
   const decodedResult = useMemo(() => {
     if (engineState.status !== "ready" || !combinedMorse) {
@@ -68,34 +75,56 @@ export function MorseTapperView({ engineState }: MorseTapperViewProps) {
     return { ok: false as const, error: res.error };
   }, [combinedMorse, engineState]);
 
-  const commitCurrentSymbol = useCallback(() => {
-    setCurrentSymbol((pending) => {
-      if (!pending) {
-        return "";
-      }
-      setMorseSequence((prev) => (prev.trim() ? `${prev.trim()} ${pending}` : pending));
-      return "";
-    });
-  }, []);
-
-  const scheduleLetterCommit = useCallback(() => {
+  const clearLetterTimer = useCallback(() => {
     if (letterTimerRef.current !== null) {
       window.clearTimeout(letterTimerRef.current);
-    }
-    letterTimerRef.current = window.setTimeout(() => {
-      commitCurrentSymbol();
       letterTimerRef.current = null;
+    }
+  }, []);
+
+  const commitPendingSymbol = useCallback(() => {
+    clearLetterTimer();
+    setBuffer((prev) => {
+      if (!prev.pending) {
+        return prev;
+      }
+      const nextSequence = prev.sequence.trim()
+        ? `${prev.sequence.trim()} ${prev.pending}`
+        : prev.pending;
+      return { sequence: nextSequence, pending: "" };
+    });
+  }, [clearLetterTimer]);
+
+  const scheduleLetterCommit = useCallback(() => {
+    clearLetterTimer();
+    letterTimerRef.current = window.setTimeout(() => {
+      commitPendingSymbol();
     }, MORSE_LETTER_GAP_MS);
-  }, [commitCurrentSymbol]);
+  }, [clearLetterTimer, commitPendingSymbol]);
+
+  const handlePressCancel = useCallback(() => {
+    if (pressStartRef.current === null) {
+      return;
+    }
+    pressStartRef.current = null;
+    if (holdRafRef.current !== null) {
+      window.cancelAnimationFrame(holdRafRef.current);
+      holdRafRef.current = null;
+    }
+    setIsPressed(false);
+    setHoldMs(0);
+    synthRef.current?.stopLiveTone();
+  }, []);
 
   const handlePressStart = useCallback(() => {
     if (pressStartRef.current !== null) {
       return;
     }
-    if (letterTimerRef.current !== null) {
-      window.clearTimeout(letterTimerRef.current);
-      letterTimerRef.current = null;
-    }
+    clearLetterTimer();
+    synthRef.current?.stopQueue();
+    setIsPlaying(false);
+    setSignalLit(false);
+
     const start = performance.now();
     pressStartRef.current = start;
     setIsPressed(true);
@@ -110,7 +139,7 @@ export function MorseTapperView({ engineState }: MorseTapperViewProps) {
       holdRafRef.current = window.requestAnimationFrame(tick);
     };
     holdRafRef.current = window.requestAnimationFrame(tick);
-  }, []);
+  }, [clearLetterTimer]);
 
   const handlePressEnd = useCallback(() => {
     if (pressStartRef.current === null) {
@@ -127,49 +156,48 @@ export function MorseTapperView({ engineState }: MorseTapperViewProps) {
     synthRef.current?.stopLiveTone();
 
     const unit = duration > MORSE_DASH_THRESHOLD_MS ? "-" : ".";
-    setCurrentSymbol((prev) => `${prev}${unit}`);
+    setBuffer((prev) => ({
+      sequence: prev.sequence,
+      pending: `${prev.pending}${unit}`,
+    }));
     scheduleLetterCommit();
   }, [scheduleLetterCommit]);
 
   const handleWordBreak = () => {
-    if (letterTimerRef.current !== null) {
-      window.clearTimeout(letterTimerRef.current);
-      letterTimerRef.current = null;
-    }
-    setCurrentSymbol((pending) => {
-      setMorseSequence((prev) => {
-        const merged = [prev.trim(), pending.trim()].filter(Boolean).join(" ");
-        if (!merged || merged.endsWith("/")) {
-          return merged;
-        }
-        return `${merged} /`;
-      });
-      return "";
+    clearLetterTimer();
+    setBuffer((prev) => {
+      const merged = [prev.sequence.trim(), prev.pending.trim()]
+        .filter(Boolean)
+        .join(" ");
+      if (!merged || merged.endsWith("/")) {
+        return { sequence: merged, pending: "" };
+      }
+      return { sequence: `${merged} /`, pending: "" };
     });
   };
 
   const handleBackspace = () => {
-    if (currentSymbol) {
-      setCurrentSymbol((prev) => prev.slice(0, -1));
-      return;
-    }
-    setMorseSequence((prev) => {
-      const tokens = prev.trim().split(/\s+/).filter(Boolean);
+    clearLetterTimer();
+    setBuffer((prev) => {
+      if (prev.pending) {
+        return {
+          sequence: prev.sequence,
+          pending: prev.pending.slice(0, -1),
+        };
+      }
+      const tokens = prev.sequence.trim().split(/\s+/).filter(Boolean);
       tokens.pop();
-      return tokens.join(" ");
+      return { sequence: tokens.join(" "), pending: "" };
     });
   };
 
   const handleClear = () => {
-    if (letterTimerRef.current !== null) {
-      window.clearTimeout(letterTimerRef.current);
-      letterTimerRef.current = null;
-    }
+    clearLetterTimer();
+    handlePressCancel();
     synthRef.current?.stopQueue();
     setIsPlaying(false);
     setSignalLit(false);
-    setCurrentSymbol("");
-    setMorseSequence("");
+    setBuffer({ sequence: "", pending: "" });
   };
 
   const handlePlayToggle = () => {
@@ -196,6 +224,10 @@ export function MorseTapperView({ engineState }: MorseTapperViewProps) {
     const next = !muted;
     setMuted(next);
     synthRef.current?.setMuted(next);
+    if (next) {
+      setIsPlaying(false);
+      setSignalLit(false);
+    }
   };
 
   const handleFrequencyChange = (hz: number) => {
@@ -204,8 +236,14 @@ export function MorseTapperView({ engineState }: MorseTapperViewProps) {
   };
 
   const handleCheatTap = (code: string) => {
-    commitCurrentSymbol();
-    setMorseSequence((prev) => (prev.trim() ? `${prev.trim()} ${code}` : code));
+    clearLetterTimer();
+    setIsPlaying(false);
+    setBuffer((prev) => {
+      const merged = [prev.sequence.trim(), prev.pending.trim(), code]
+        .filter(Boolean)
+        .join(" ");
+      return { sequence: merged, pending: "" };
+    });
     synthRef.current?.playSequence(code, 75, {
       onSignalChange: (active) => setSignalLit(active),
       onComplete: () => setSignalLit(false),
@@ -227,7 +265,7 @@ export function MorseTapperView({ engineState }: MorseTapperViewProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#0a0a0a] px-3 py-1.5 font-mono text-[11px] text-zinc-400">
+          <div className="flex min-h-11 items-center gap-2 rounded-full border border-white/[0.08] bg-[#0a0a0a] px-3 py-1.5 font-mono text-[11px] text-zinc-400">
             <label htmlFor="morse-hz">{frequency} Hz</label>
             <input
               id="morse-hz"
@@ -284,11 +322,14 @@ export function MorseTapperView({ engineState }: MorseTapperViewProps) {
             <button
               type="button"
               onPointerDown={(event) => {
-                event.currentTarget.setPointerCapture(event.pointerId);
+                try {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                } catch {}
                 handlePressStart();
               }}
               onPointerUp={handlePressEnd}
-              onPointerCancel={handlePressEnd}
+              onPointerCancel={handlePressCancel}
+              onBlur={handlePressCancel}
               onKeyDown={(event) => {
                 if ((event.code === "Space" || event.code === "Enter") && !event.repeat) {
                   event.preventDefault();
@@ -326,7 +367,7 @@ export function MorseTapperView({ engineState }: MorseTapperViewProps) {
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <button
                 type="button"
-                onClick={commitCurrentSymbol}
+                onClick={commitPendingSymbol}
                 className="min-h-11 rounded-2xl border border-white/[0.08] bg-[#111111] px-3 text-xs font-medium text-zinc-200 hover:border-white/[0.2]"
               >
                 Next Letter
@@ -369,7 +410,7 @@ export function MorseTapperView({ engineState }: MorseTapperViewProps) {
                   type="button"
                   onClick={handlePlayToggle}
                   disabled={!combinedMorse}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-medium text-black hover:bg-zinc-200 disabled:opacity-40"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-medium text-black hover:bg-zinc-200 disabled:opacity-40"
                 >
                   {isPlaying ? (
                     <>

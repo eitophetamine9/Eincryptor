@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeftRight, Check, Copy, Eraser, Layers } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ObsidianCard } from "@/components/layout/ObsidianCard";
 import type { WasmEngineState } from "@/hooks/useWasmEngine";
 
@@ -57,6 +57,15 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
   const [input, setInput] = useState<string>("KHOOR ZRUOG");
   const [showBruteForce, setShowBruteForce] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const transformResult = useMemo(():
     | { readonly ok: true; readonly output: string }
@@ -158,7 +167,13 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
     try {
       await navigator.clipboard.writeText(transformResult.output);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 1600);
     } catch {
       setCopied(false);
     }
@@ -283,10 +298,10 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
               <button
                 type="button"
                 onClick={() => setInput("")}
-                className="inline-flex min-h-9 items-center gap-1 rounded-full border border-white/[0.08] px-3 text-[11px] text-zinc-400 hover:border-white/[0.2] hover:text-white"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-white/[0.08] px-3.5 text-xs text-zinc-400 hover:border-white/[0.2] hover:text-white"
                 aria-label="Clear input"
               >
-                <Eraser className="h-3 w-3" aria-hidden="true" />
+                <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
                 Clear
               </button>
             </div>
@@ -317,25 +332,25 @@ export function CipherLabView({ engineState }: CipherLabViewProps) {
                 type="button"
                 onClick={handleSwap}
                 disabled={!transformResult.ok || !transformResult.output}
-                className="inline-flex min-h-9 items-center gap-1 rounded-full border border-white/[0.08] px-3 text-[11px] text-zinc-300 hover:border-white/[0.2] hover:text-white disabled:opacity-40"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-white/[0.08] px-3.5 text-xs text-zinc-300 hover:border-white/[0.2] hover:text-white disabled:opacity-40"
               >
-                <ArrowLeftRight className="h-3 w-3" aria-hidden="true" />
+                <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
                 Swap
               </button>
               <button
                 type="button"
                 onClick={() => void handleCopy()}
                 disabled={!transformResult.ok || !transformResult.output}
-                className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white px-3 text-[11px] font-medium text-black hover:bg-zinc-200 disabled:opacity-40"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-3.5 text-xs font-medium text-black hover:bg-zinc-200 disabled:opacity-40"
               >
                 {copied ? (
                   <>
-                    <Check className="h-3 w-3" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     Copied
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3 w-3" aria-hidden="true" />
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     Copy
                   </>
                 )}

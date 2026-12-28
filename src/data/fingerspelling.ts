@@ -208,7 +208,7 @@ export function tokenizeForFingerspelling(
   word: string,
   variant: SignVariant
 ): readonly SignGlyphEntry[] {
-  const upper = word.toUpperCase();
+  const upper = word.normalize("NFC").toUpperCase();
   const alphabet = getAlphabetForVariant(variant);
   const byGlyph = new Map(alphabet.map((entry) => [entry.glyph, entry]));
   const result: SignGlyphEntry[] = [];

@@ -16,7 +16,11 @@ export const HERO_RACCOON_ASCII = [
   "          '-.___.-'",
 ].join("\n");
 
-export function RaccoonAsciiHero() {
+export function RaccoonAsciiHero({
+  verified = false,
+}: {
+  readonly verified?: boolean;
+}) {
   return (
     <div className="relative mx-auto w-full max-w-[340px] overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0a0a0a]/95 px-4 py-5 shadow-[0_24px_80px_rgba(0,0,0,0.9)]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
@@ -25,8 +29,13 @@ export function RaccoonAsciiHero() {
           EINCRYPTOR // MASK-01
         </span>
         <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-zinc-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#4ade80]" />
-          VERIFIED
+          <span
+            className={[
+              "h-1.5 w-1.5 rounded-full",
+              verified ? "bg-[#4ade80]" : "bg-zinc-500",
+            ].join(" ")}
+          />
+          {verified ? "VERIFIED" : "SYNCING"}
         </span>
       </div>
       <pre

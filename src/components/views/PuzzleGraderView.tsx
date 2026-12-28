@@ -34,6 +34,10 @@ export function PuzzleGraderView({ engineState }: PuzzleGraderViewProps) {
 
   const handleVerifyLocal = () => {
     setError(null);
+    if (engineState.status === "error") {
+      setError(`WASM engine failed to initialize: ${engineState.message}`);
+      return;
+    }
     if (engineState.status !== "ready") {
       setError("WASM engine is still initializing.");
       return;

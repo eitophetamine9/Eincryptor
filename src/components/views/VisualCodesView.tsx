@@ -230,7 +230,7 @@ export function VisualCodesView({ engineState }: VisualCodesViewProps) {
                       <button
                         type="button"
                         onClick={() => setBrailleBuffer((prev) => [...prev, 0x00])}
-                        className="min-h-9 rounded-full border border-white/[0.08] px-3 text-[11px] text-zinc-300 hover:border-white/[0.2]"
+                        className="min-h-11 rounded-full border border-white/[0.08] px-3.5 text-xs text-zinc-300 hover:border-white/[0.2]"
                       >
                         Space
                       </button>
@@ -239,17 +239,17 @@ export function VisualCodesView({ engineState }: VisualCodesViewProps) {
                         onClick={() =>
                           setBrailleBuffer((prev) => prev.slice(0, -1))
                         }
-                        className="inline-flex min-h-9 items-center gap-1 rounded-full border border-white/[0.08] px-3 text-[11px] text-zinc-300 hover:border-white/[0.2]"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-full border border-white/[0.08] px-3.5 text-xs text-zinc-300 hover:border-white/[0.2]"
                       >
-                        <Delete className="h-3 w-3" aria-hidden="true" />
+                        <Delete className="h-3.5 w-3.5" aria-hidden="true" />
                         Back
                       </button>
                       <button
                         type="button"
                         onClick={() => setBrailleBuffer([])}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-full border border-white/[0.08] px-3 text-[11px] text-zinc-400 hover:border-white/[0.2] hover:text-white"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-full border border-white/[0.08] px-3.5 text-xs text-zinc-400 hover:border-white/[0.2] hover:text-white"
                       >
-                        <Eraser className="h-3 w-3" aria-hidden="true" />
+                        <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
                         Clear
                       </button>
                     </div>
@@ -361,7 +361,7 @@ export function VisualCodesView({ engineState }: VisualCodesViewProps) {
                   <div className="flex w-full items-center justify-between font-mono text-xs text-zinc-500">
                     <span>{variant.toUpperCase()} HANDSHAPE</span>
                     {activeSignEntry.fslOnly ? (
-                      <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[10px] text-[#4ade80]">
+                      <span className="rounded-full border border-white/[0.16] bg-white/[0.06] px-2 py-0.5 text-[10px] text-zinc-200">
                         FSL NATIVE
                       </span>
                     ) : null}
@@ -415,25 +415,32 @@ export function VisualCodesView({ engineState }: VisualCodesViewProps) {
                   />
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
-                  {spelledTokens.map((entry, idx) => (
-                    <button
-                      key={`${entry.glyph}-${idx}`}
-                      type="button"
-                      onClick={() => setSelectedGlyph(entry.glyph)}
-                      className="flex flex-col items-center rounded-2xl border border-white/[0.08] bg-[#111111] p-2 transition-colors hover:border-white/[0.24]"
-                    >
-                      <HandGlyph
-                        glyph={entry.glyph}
-                        posture={entry.posture}
-                        compact
-                      />
-                      <span className="mt-1 font-mono text-xs font-semibold text-white">
-                        {entry.glyph}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                {spelledTokens.length > 0 ? (
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                    {spelledTokens.map((entry, idx) => (
+                      <button
+                        key={`${entry.glyph}-${idx}`}
+                        type="button"
+                        onClick={() => setSelectedGlyph(entry.glyph)}
+                        className="flex flex-col items-center rounded-2xl border border-white/[0.08] bg-[#111111] p-2 transition-colors hover:border-white/[0.24]"
+                      >
+                        <HandGlyph
+                          glyph={entry.glyph}
+                          posture={entry.posture}
+                          compact
+                        />
+                        <span className="mt-1 font-mono text-xs font-semibold text-white">
+                          {entry.glyph}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#111111] p-5 text-center font-mono text-xs text-zinc-500">
+                    Enter letters ({variant === "fsl" ? "A-Z, Ñ, NG" : "A-Z"}) to
+                    generate fingerspelling cards.
+                  </div>
+                )}
               </div>
             </ObsidianCard>
           </div>

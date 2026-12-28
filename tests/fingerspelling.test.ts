@@ -24,6 +24,11 @@ describe("Visual Codes and Morse reference integrity", () => {
       (entry) => entry.glyph
     );
     expect(aslTokens).toEqual(["N", "G", "A", "Y", "O", "N"]);
+
+    const nfdTokens = tokenizeForFingerspelling("NIN\u0303O", "fsl").map(
+      (entry) => entry.glyph
+    );
+    expect(nfdTokens).toEqual(["N", "I", "Ñ", "O"]);
   });
 
   it("matches every Braille reference bitmask against Rust/WASM brailleLookup", () => {

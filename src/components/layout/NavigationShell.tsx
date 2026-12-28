@@ -46,6 +46,7 @@ export function NavigationShell({
   children,
 }: NavigationShellProps) {
   const isReady = engineState.status === "ready";
+  const isError = engineState.status === "error";
 
   return (
     <div className="relative min-h-screen bg-black text-zinc-100">
@@ -108,7 +109,9 @@ export function NavigationShell({
                   isReady ? "bg-[#4ade80]" : "bg-zinc-500",
                 ].join(" ")}
               />
-              <span>{isReady ? "WASM READY" : "LOADING"}</span>
+              <span>
+                {isReady ? "WASM READY" : isError ? "WASM ERROR" : "LOADING"}
+              </span>
             </div>
           </div>
         </div>
