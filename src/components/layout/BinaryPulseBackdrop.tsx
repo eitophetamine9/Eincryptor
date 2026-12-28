@@ -1,54 +1,186 @@
-const BINARY_CELLS: readonly {
+export interface MatrixColumnSpec {
   readonly id: string;
-  readonly bits: string;
-  readonly top: string;
   readonly left: string;
-  readonly delay: string;
-  readonly duration: string;
-  readonly tint: "silver" | "emerald";
-}[] = [
-  { id: "b01", bits: "01001001", top: "6%", left: "4%", delay: "0s", duration: "5.2s", tint: "silver" },
-  { id: "b02", bits: "10110", top: "14%", left: "22%", delay: "1.4s", duration: "6.4s", tint: "emerald" },
-  { id: "b03", bits: "00110101", top: "9%", left: "46%", delay: "2.6s", duration: "5.8s", tint: "silver" },
-  { id: "b04", bits: "1101", top: "18%", left: "73%", delay: "0.7s", duration: "4.9s", tint: "emerald" },
-  { id: "b05", bits: "01101010", top: "11%", left: "88%", delay: "3.1s", duration: "6.8s", tint: "silver" },
-  { id: "b06", bits: "10010110", top: "30%", left: "8%", delay: "2.1s", duration: "6.1s", tint: "emerald" },
-  { id: "b07", bits: "0101", top: "36%", left: "34%", delay: "0.4s", duration: "5.4s", tint: "silver" },
-  { id: "b08", bits: "11001001", top: "28%", left: "61%", delay: "3.7s", duration: "7.2s", tint: "silver" },
-  { id: "b09", bits: "00101110", top: "41%", left: "84%", delay: "1.8s", duration: "5.6s", tint: "emerald" },
-  { id: "b10", bits: "10101100", top: "55%", left: "5%", delay: "2.9s", duration: "6.5s", tint: "silver" },
-  { id: "b11", bits: "01110", top: "60%", left: "26%", delay: "0.9s", duration: "4.8s", tint: "emerald" },
-  { id: "b12", bits: "00100111", top: "52%", left: "52%", delay: "4.1s", duration: "6.9s", tint: "silver" },
-  { id: "b13", bits: "11100100", top: "64%", left: "76%", delay: "1.2s", duration: "5.5s", tint: "silver" },
-  { id: "b14", bits: "010110", top: "76%", left: "14%", delay: "3.4s", duration: "6.2s", tint: "emerald" },
-  { id: "b15", bits: "10001101", top: "82%", left: "42%", delay: "0.5s", duration: "5.9s", tint: "silver" },
-  { id: "b16", bits: "01100011", top: "79%", left: "68%", delay: "2.4s", duration: "6.6s", tint: "emerald" },
-  { id: "b17", bits: "1010", top: "89%", left: "89%", delay: "1.6s", duration: "5.1s", tint: "silver" },
-  { id: "b18", bits: "00011010", top: "91%", left: "28%", delay: "3.9s", duration: "7.1s", tint: "silver" },
+  readonly bits: readonly string[];
+  readonly fallDuration: string;
+  readonly fallDelay: string;
+  readonly breatheDuration: string;
+  readonly breatheDelay: string;
+  readonly emeraldLead: boolean;
+}
+
+export const MATRIX_COLUMNS: readonly MatrixColumnSpec[] = [
+  {
+    id: "m01",
+    left: "3%",
+    bits: ["0", "1", "0", "0", "1", "0", "0", "1", "1", "0", "1", "0", "0", "1"],
+    fallDuration: "19s",
+    fallDelay: "-4s",
+    breatheDuration: "5.2s",
+    breatheDelay: "0s",
+    emeraldLead: true,
+  },
+  {
+    id: "m02",
+    left: "10%",
+    bits: ["1", "0", "1", "1", "0", "0", "1", "0", "1", "1", "0", "1", "0", "0", "1", "1"],
+    fallDuration: "24s",
+    fallDelay: "-12s",
+    breatheDuration: "6.4s",
+    breatheDelay: "-1.5s",
+    emeraldLead: false,
+  },
+  {
+    id: "m03",
+    left: "18%",
+    bits: ["0", "0", "1", "1", "0", "1", "0", "1", "0", "0", "1", "1", "1", "0"],
+    fallDuration: "21s",
+    fallDelay: "-7s",
+    breatheDuration: "4.8s",
+    breatheDelay: "-2.2s",
+    emeraldLead: true,
+  },
+  {
+    id: "m04",
+    left: "26%",
+    bits: ["1", "1", "0", "1", "0", "0", "1", "1", "0", "1", "1", "0", "0", "1", "0"],
+    fallDuration: "27s",
+    fallDelay: "-18s",
+    breatheDuration: "7.1s",
+    breatheDelay: "-0.8s",
+    emeraldLead: false,
+  },
+  {
+    id: "m05",
+    left: "34%",
+    bits: ["0", "1", "1", "0", "1", "0", "1", "0", "1", "0", "0", "1", "1", "0"],
+    fallDuration: "18s",
+    fallDelay: "-9s",
+    breatheDuration: "5.6s",
+    breatheDelay: "-3.1s",
+    emeraldLead: true,
+  },
+  {
+    id: "m06",
+    left: "42%",
+    bits: ["1", "0", "0", "1", "0", "1", "1", "0", "0", "1", "0", "1", "1", "1", "0"],
+    fallDuration: "25s",
+    fallDelay: "-2s",
+    breatheDuration: "6.8s",
+    breatheDelay: "-1.1s",
+    emeraldLead: false,
+  },
+  {
+    id: "m07",
+    left: "50%",
+    bits: ["0", "1", "0", "1", "1", "0", "0", "1", "0", "1", "1", "0", "1", "0"],
+    fallDuration: "22s",
+    fallDelay: "-14s",
+    breatheDuration: "5.4s",
+    breatheDelay: "-2.7s",
+    emeraldLead: true,
+  },
+  {
+    id: "m08",
+    left: "58%",
+    bits: ["1", "1", "0", "0", "1", "0", "0", "1", "1", "0", "1", "0", "0", "1", "1"],
+    fallDuration: "26s",
+    fallDelay: "-6s",
+    breatheDuration: "6.2s",
+    breatheDelay: "-0.4s",
+    emeraldLead: false,
+  },
+  {
+    id: "m09",
+    left: "66%",
+    bits: ["0", "0", "1", "0", "1", "1", "1", "0", "0", "1", "0", "0", "1", "1"],
+    fallDuration: "20s",
+    fallDelay: "-16s",
+    breatheDuration: "4.9s",
+    breatheDelay: "-1.9s",
+    emeraldLead: true,
+  },
+  {
+    id: "m10",
+    left: "74%",
+    bits: ["1", "0", "1", "0", "1", "1", "0", "0", "1", "0", "1", "1", "0", "0", "1"],
+    fallDuration: "28s",
+    fallDelay: "-10s",
+    breatheDuration: "7.4s",
+    breatheDelay: "-3.4s",
+    emeraldLead: false,
+  },
+  {
+    id: "m11",
+    left: "82%",
+    bits: ["0", "1", "1", "1", "0", "0", "1", "0", "1", "1", "0", "1", "0", "1"],
+    fallDuration: "19s",
+    fallDelay: "-3s",
+    breatheDuration: "5.1s",
+    breatheDelay: "-2.5s",
+    emeraldLead: true,
+  },
+  {
+    id: "m12",
+    left: "90%",
+    bits: ["1", "0", "0", "0", "1", "1", "0", "1", "0", "1", "1", "0", "0", "1", "0"],
+    fallDuration: "23s",
+    fallDelay: "-15s",
+    breatheDuration: "6.6s",
+    breatheDelay: "-0.9s",
+    emeraldLead: false,
+  },
+  {
+    id: "m13",
+    left: "96%",
+    bits: ["0", "1", "1", "0", "0", "0", "1", "1", "1", "0", "1", "0", "1", "1"],
+    fallDuration: "21s",
+    fallDelay: "-8s",
+    breatheDuration: "5.8s",
+    breatheDelay: "-1.7s",
+    emeraldLead: true,
+  },
 ];
 
 export function BinaryPulseBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
+      className="matrix-backdrop-mask pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
-      {BINARY_CELLS.map((cell) => (
-        <span
-          key={cell.id}
+      {MATRIX_COLUMNS.map((column) => (
+        <div
+          key={column.id}
           style={{
-            top: cell.top,
-            left: cell.left,
-            animationDelay: cell.delay,
-            animationDuration: cell.duration,
+            left: column.left,
+            animationDuration: `${column.fallDuration}, ${column.breatheDuration}`,
+            animationDelay: `${column.fallDelay}, ${column.breatheDelay}`,
           }}
-          className={[
-            "binary-pulse-glyph absolute whitespace-nowrap font-mono text-[11px] tracking-[0.26em] sm:text-xs",
-            cell.tint === "emerald" ? "text-[#4ade80]" : "text-zinc-300",
-          ].join(" ")}
+          className="matrix-column absolute top-0 flex flex-col items-center gap-1.5 font-mono text-[11px] leading-none sm:text-xs"
         >
-          {cell.bits}
-        </span>
+          {column.bits.map((bit, idx) => {
+            const isHead = idx === column.bits.length - 1;
+            const isNearHead = idx >= column.bits.length - 3 && !isHead;
+            return (
+              <span
+                key={`${column.id}-${idx}`}
+                className={
+                  isHead
+                    ? column.emeraldLead
+                      ? "font-semibold text-[#4ade80]"
+                      : "font-semibold text-white"
+                    : isNearHead
+                      ? column.emeraldLead
+                        ? "text-[#4ade80]/75"
+                        : "text-zinc-200/80"
+                      : "text-zinc-400/70"
+                }
+              >
+                {bit}
+              </span>
+            );
+          })}
+        </div>
       ))}
     </div>
   );
