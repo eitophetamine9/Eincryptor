@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { RaccoonNavMonogram } from "@/components/brand/RaccoonAsciiLogo";
+import { BinaryPulseBackdrop } from "@/components/layout/BinaryPulseBackdrop";
 import type { WasmEngineState } from "@/hooks/useWasmEngine";
 import { NAV_ITEMS, type AppTab } from "@/types/navigation";
 
@@ -52,6 +53,7 @@ export function NavigationShell({
 
   return (
     <div className="relative min-h-screen bg-black text-zinc-100">
+      <BinaryPulseBackdrop />
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-black/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <button
@@ -124,7 +126,7 @@ export function NavigationShell({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 md:pb-16">
+      <main className="relative z-10 mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 md:pb-16">
         {children}
       </main>
 
