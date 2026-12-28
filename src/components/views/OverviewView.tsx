@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, ArrowUpRight, CheckCircle2, Radio, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CheckCircle2, Compass, Radio, ShieldCheck } from "lucide-react";
 import { useRef } from "react";
 import { RaccoonAsciiHero } from "@/components/brand/RaccoonAsciiLogo";
 import { ObsidianCard } from "@/components/layout/ObsidianCard";
@@ -11,13 +11,18 @@ import type { AppTab } from "@/types/navigation";
 interface OverviewViewProps {
   readonly engineState: WasmEngineState;
   readonly onNavigate: (tab: AppTab) => void;
+  readonly onStartTour: () => void;
 }
 
 const WAVEFORM_BARS: readonly number[] = [
   24, 52, 34, 78, 92, 46, 68, 86, 40, 62, 95, 58, 30, 74, 48, 82, 36, 64,
 ];
 
-export function OverviewView({ engineState, onNavigate }: OverviewViewProps) {
+export function OverviewView({
+  engineState,
+  onNavigate,
+  onStartTour,
+}: OverviewViewProps) {
   const heroRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
   const { scrollYProgress } = useScroll({
@@ -82,6 +87,14 @@ export function OverviewView({ engineState, onNavigate }: OverviewViewProps) {
               >
                 Grade Puzzle
                 <ArrowUpRight className="h-4 w-4 text-zinc-400" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={onStartTour}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/[0.08] bg-transparent px-5 py-3 text-sm font-medium text-zinc-400 transition-colors hover:border-white/[0.2] hover:text-white sm:w-auto"
+              >
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                Tour
               </button>
             </div>
           </div>

@@ -29,27 +29,47 @@ body {
   mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, black 35%, transparent 95%);
 }
 
-@keyframes binaryPulse {
-  0%,
-  100% {
-    opacity: 0.015;
+@keyframes matrixFall {
+  0% {
+    transform: translate3d(0, -105%, 0);
   }
-  50% {
-    opacity: 0.13;
+  100% {
+    transform: translate3d(0, 110vh, 0);
   }
 }
 
-.binary-pulse-glyph {
-  opacity: 0.015;
-  animation-name: binaryPulse;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
+@keyframes matrixBreathe {
+  0%,
+  100% {
+    opacity: 0.025;
+  }
+  50% {
+    opacity: 0.17;
+  }
+}
+
+.matrix-backdrop-mask {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14%,
+    black 86%,
+    transparent 100%
+  );
+}
+
+.matrix-column {
+  opacity: 0.025;
+  animation-name: matrixFall, matrixBreathe;
+  animation-timing-function: linear, ease-in-out;
+  animation-iteration-count: infinite, infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .binary-pulse-glyph {
+  .matrix-column {
     animation: none !important;
-    opacity: 0.045;
+    transform: translate3d(0, 12vh, 0) !important;
+    opacity: 0.05;
   }
 
   *,

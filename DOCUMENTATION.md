@@ -59,13 +59,13 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 | `src/lib/groq-client.ts` | Typed Groq chat completions client (`llama-3.3-70b-versatile`, `response_format: { type: "json_object" }`) |
 | `src/app/api/grade/route.ts` | `POST /api/grade` Node.js route handler orchestrating Stage 1 WASM + Stage 2 Groq |
 | `src/components/brand/` | `RaccoonBrandMark` (`16`/`32`/`64`/`512` PNG/SVG), `RaccoonAsciiHero`, and `RaccoonNavMonogram` (`RaccoonAsciiLogo.tsx`) |
-| `src/components/layout/` | `NavigationShell`, `BinaryPulseBackdrop`, `BgmController`, and `ObsidianCard` |
+| `src/components/layout/` | `NavigationShell`, `BinaryPulseBackdrop`, `BgmController`, `WalkthroughOverlay`, and `ObsidianCard` |
 | `src/components/views/` | `OverviewView`, `CipherLabView`, `MorseTapperView`, `VisualCodesView`, `PuzzleGraderView` |
-| `src/data/` | Static reference tables (`fingerspelling.ts`, `morse-reference.ts`, `runes.ts`) cross-verified against Rust/WASM in tests |
-| `src/hooks/` | `useWasmEngine`, `usePwaStatus`, and `useDetectiveBgm` |
+| `src/data/` | Static reference tables (`fingerspelling.ts`, `morse-reference.ts`, `runes.ts`, `walkthrough.ts`) |
+| `src/hooks/` | `useWasmEngine`, `usePwaStatus`, `useDetectiveBgm`, and `useWalkthrough` |
 | `src/types/` | Zod runtime schemas and inferred domain types (`cipher.ts`, `grader.ts`, `navigation.ts`) |
 | `public/` | `manifest.json`, `sw.js`, `favicon.ico`, `icons/`, `audio/detective-noir.mp3`, `wasm/eincryptor_core_bg.wasm` |
-| `tests/` | Vitest suites (`wasm.test.ts`, `fingerspelling.test.ts`, `morse-audio.test.ts`, `bgm.test.ts`, `grade-api.test.ts`, `pwa.test.ts`) |
+| `tests/` | Vitest suites (`wasm.test.ts`, `fingerspelling.test.ts`, `morse-audio.test.ts`, `bgm.test.ts`, `grade-api.test.ts`, `pwa.test.ts`, `walkthrough.test.ts`) |
 
 ---
 
@@ -140,7 +140,8 @@ JavaScript `number` arguments crossing into Rust `u8` WASM parameters truncate m
 
 - **6-Dot Braille Pad (`VisualCodesView.tsx`)**: Computes the 6-bit mask (`0x00..=0x3F`) and resolves Grade 1 characters live via Rust/WASM `brailleLookup`.
 - **ASL / FSL Fingerspelling (`src/data/fingerspelling.ts`, `HandGlyph.tsx`)**: 26-letter ASL and 28-glyph FSL (including NFC-normalized `Ñ` and greedy `NG` digraph matching) rendered as monochrome geometric SVGs.
-- **Ambient Binary Pulse (`BinaryPulseBackdrop.tsx`, `src/app/globals.css`)**: 18 fixed `pointer-events-none` binary glyphs animated solely via CSS `@keyframes binaryPulse` (`opacity: 0.015 <-> 0.13`), freezing statically at `opacity: 0.045` under `@media (prefers-reduced-motion: reduce)`.
+- **Vertical Matrix Binary Backdrop (`BinaryPulseBackdrop.tsx`, `src/app/globals.css`)**: 13 fixed `pointer-events-none` vertical binary columns (`MATRIX_COLUMNS`) animated via dual GPU-composited CSS keyframes (`matrixFall` `translate3d` drift + `matrixBreathe` `opacity: 0.025 <-> 0.17`) behind a vertical fade mask, freezing statically at `opacity: 0.05` under `@media (prefers-reduced-motion: reduce)`.
+- **Dynamic Interactive Walkthrough (`src/data/walkthrough.ts`, `src/hooks/useWalkthrough.ts`, `src/components/layout/WalkthroughOverlay.tsx`)**: 8-step non-modal guided tour that switches `activeTab` and auto-focuses `CipherLabView` (`caesar`, `runic`, `hex`) and `VisualCodesView` (`braille`, `fingerspelling`) live, supports `ArrowLeft`/`ArrowRight`/`Escape` (layered cleanly behind `#bgm-popover` and ignoring modifier keys/editable targets), and persists completion in `localStorage` (`eincryptor-walkthrough-completed`).
 
 ---
 
@@ -182,3 +183,4 @@ Automated checks enforce strict TypeScript (`strict: true`, `noUncheckedIndexedA
 | Detective BGM | `npm test` (`tests/bgm.test.ts`) | 3 tests verifying volume clamping, blank/throwing `localStorage`, and MP3 ID3/sync header |
 | Grader & Prompt Guard | `npm test` (`tests/grade-api.test.ts`) | 9 tests covering 415/413/400/503, streaming abort, smuggling, rate-limit cap, Groq JSON validation |
 | PWA & Service Worker | `npm test` (`tests/pwa.test.ts`) | 3 tests verifying PNG IHDR/IDAT alpha transparency, `favicon.ico`, and Node `vm` SW lifecycle/offline flows |
+| Matrix & Walkthrough | `npm test` (`tests/walkthrough.test.ts`) | 3 tests verifying Matrix binary columns, full tab coverage, step clamping, and `localStorage` resilience |

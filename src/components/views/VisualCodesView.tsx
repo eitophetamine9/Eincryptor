@@ -1,7 +1,7 @@
 "use client";
 
 import { Delete, Eraser, Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ObsidianCard } from "@/components/layout/ObsidianCard";
 import { HandGlyph } from "@/components/visual/HandGlyph";
 import {
@@ -14,6 +14,7 @@ import type { WasmEngineState } from "@/hooks/useWasmEngine";
 
 interface VisualCodesViewProps {
   readonly engineState: WasmEngineState;
+  readonly guidedMode?: VisualMode;
 }
 
 type VisualMode = "braille" | "fingerspelling";
@@ -27,8 +28,17 @@ const BRAILLE_DOT_LAYOUT: readonly { readonly dot: number; readonly bit: number 
   { dot: 6, bit: 0x20 },
 ];
 
-export function VisualCodesView({ engineState }: VisualCodesViewProps) {
-  const [mode, setMode] = useState<VisualMode>("braille");
+export function VisualCodesView({
+  engineState,
+  guidedMode,
+}: VisualCodesViewProps) {
+  const [mode, setMode] = useState<VisualMode>(guidedMode ?? "braille");
+
+  useEffect(() => {
+    if (guidedMode) {
+      setMode(guidedMode);
+    }
+  }, [guidedMode]);
   const [bits, setBits] = useState<number>(0x13);
   const [brailleBuffer, setBrailleBuffer] = useState<readonly number[]>([
     0x13, 0x11, 0x07, 0x07, 0x15,

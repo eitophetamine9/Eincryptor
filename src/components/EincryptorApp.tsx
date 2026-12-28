@@ -3,12 +3,15 @@
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 import { NavigationShell } from "@/components/layout/NavigationShell";
+import { WalkthroughOverlay } from "@/components/layout/WalkthroughOverlay";
 import { CipherLabView } from "@/components/views/CipherLabView";
 import { MorseTapperView } from "@/components/views/MorseTapperView";
 import { OverviewView } from "@/components/views/OverviewView";
 import { PuzzleGraderView } from "@/components/views/PuzzleGraderView";
 import { VisualCodesView } from "@/components/views/VisualCodesView";
+import { WALKTHROUGH_STEPS } from "@/data/walkthrough";
 import { usePwaStatus } from "@/hooks/usePwaStatus";
+import { useWalkthrough } from "@/hooks/useWalkthrough";
 import { useWasmEngine } from "@/hooks/useWasmEngine";
 import type { AppTab } from "@/types/navigation";
 
@@ -16,20 +19,39 @@ export function EincryptorApp() {
   const [activeTab, setActiveTab] = useState<AppTab>("overview");
   const engineState = useWasmEngine();
   const { isOffline } = usePwaStatus();
+  const walkthrough = useWalkthrough(setActiveTab);
   const prefersReduced = useReducedMotion();
+
+  const currentStep = walkthrough.isOpen
+    ? WALKTHROUGH_STEPS[walkthrough.stepIndex]
+    : undefined;
 
   const renderActiveView = () => {
     switch (activeTab) {
       case "overview":
         return (
-          <OverviewView engineState={engineState} onNavigate={setActiveTab} />
+          <OverviewView
+            engineState={engineState}
+            onNavigate={setActiveTab}
+            onStartTour={() => walkthrough.open(0)}
+          />
         );
       case "cipher-lab":
-        return <CipherLabView engineState={engineState} />;
+        return (
+          <CipherLabView
+            engineState={engineState}
+            guidedCipher={currentStep?.cipherFocus}
+          />
+        );
       case "morse-tapper":
         return <MorseTapperView engineState={engineState} />;
       case "visual-codes":
-        return <VisualCodesView engineState={engineState} />;
+        return (
+          <VisualCodesView
+            engineState={engineState}
+            guidedMode={currentStep?.visualFocus}
+          />
+        );
       case "ai-grader":
         return <PuzzleGraderView engineState={engineState} />;
       default: {
@@ -44,6 +66,11 @@ export function EincryptorApp() {
       <NavigationShell
         activeTab={activeTab}
         onSelectTab={setActiveTab}
+        onOpenWalkthrough={() =>
+          walkthrough.isOpen ? walkthrough.close(true) : walkthrough.open(0)
+        }
+        walkthroughOpen={walkthrough.isOpen}
+        walkthroughBadge={!walkthrough.hasCompleted}
         engineState={engineState}
         isOffline={isOffline}
       >
@@ -62,6 +89,7 @@ export function EincryptorApp() {
           </motion.div>
         </AnimatePresence>
       </NavigationShell>
+      <WalkthroughOverlay controller={walkthrough} />
     </MotionConfig>
   );
 }

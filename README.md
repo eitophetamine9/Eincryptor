@@ -38,6 +38,7 @@ Instead of asking an AI to guess cipher letters (which AIs frequently get wrong)
 - **AI Puzzle Grader** — Paste a puzzle you wrote along with its expected answer:
   1. First, the local Rust engine mathematically checks whether your cipher actually decodes to your answer.
   2. Next, a cryptography-focused AI reviewer (**Llama 3.3 70B via Groq**) grades how fair your clues are (0–100), rates the difficulty, and writes **3 progressive hints** you can reveal one by one.
+- **Interactive Walkthrough Tour** — Tap **Tour** in the header (or on the home screen) for a live 8-step guided walkthrough that switches tabs and demonstrates every cipher family, Morse tapping, Braille, ASL/FSL, and the AI Grader.
 - **Detective Noir Ambience** — Toggle optional smoky detective-noir background music right from the top bar with an adjustable volume slider (`0%–100%`) that remembers your preferred level.
 - **Works Offline** — Install Eincryptor to your home screen; Cipher Lab, Morse Tapper, Braille, and ASL/FSL continue working offline.
 
