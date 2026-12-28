@@ -14,7 +14,7 @@ export function readStoredVolume(): number {
   }
   try {
     const raw = window.localStorage.getItem(BGM_STORAGE_KEY);
-    if (raw === null) {
+    if (raw === null || raw.trim() === "") {
       return DEFAULT_BGM_VOLUME;
     }
     const parsed = Number(raw);

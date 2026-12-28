@@ -28,10 +28,21 @@ export function useDetectiveBgm(): DetectiveBgmState {
     const initialVolume = readStoredVolume();
     setVolumeState(initialVolume);
 
-    const audio = new Audio(BGM_TRACK_SRC);
-    audio.loop = true;
-    audio.preload = "none";
-    audio.volume = initialVolume;
+    if (typeof Audio === "undefined") {
+      return;
+    }
+
+    let audio: HTMLAudioElement;
+    try {
+      audio = new Audio();
+      audio.preload = "none";
+      audio.loop = true;
+      audio.volume = initialVolume;
+      audio.src = BGM_TRACK_SRC;
+    } catch {
+      return;
+    }
+
     audioRef.current = audio;
 
     const handlePlay = () => {
@@ -55,7 +66,8 @@ export function useDetectiveBgm(): DetectiveBgmState {
       audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("error", handleError);
       audio.pause();
-      audio.src = "";
+      audio.removeAttribute("src");
+      audio.load();
       audioRef.current = null;
     };
   }, []);
@@ -72,6 +84,7 @@ export function useDetectiveBgm(): DetectiveBgmState {
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) {
+      setError("Audio playback is unavailable in this browser.");
       return;
     }
     if (!audio.paused) {
@@ -79,12 +92,23 @@ export function useDetectiveBgm(): DetectiveBgmState {
       return;
     }
     setError(null);
+    if (audio.error) {
+      audio.src = BGM_TRACK_SRC;
+      audio.load();
+    }
     audio.volume = clampVolume(volume);
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.catch === "function") {
-      playPromise.catch(() => {
+      playPromise.catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
         setIsPlaying(false);
-        setError("Browser blocked playback. Tap Play again.");
+        if (err instanceof DOMException && err.name === "NotAllowedError") {
+          setError("Browser blocked playback. Tap Play again.");
+          return;
+        }
+        setError("Audio track could not be loaded.");
       });
     }
   }, [volume]);

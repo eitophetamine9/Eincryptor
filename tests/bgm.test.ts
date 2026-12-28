@@ -22,7 +22,7 @@ describe("Detective noir BGM preferences and audio asset", () => {
     expect(clampVolume(Infinity)).toBe(DEFAULT_BGM_VOLUME);
   });
 
-  it("persists and restores volume safely via localStorage", () => {
+  it("persists and restores volume safely, falling back on blank, invalid, or throwing storage", () => {
     const store = new Map<string, string>();
     vi.stubGlobal("window", {
       localStorage: {
@@ -34,9 +34,32 @@ describe("Detective noir BGM preferences and audio asset", () => {
     });
 
     expect(readStoredVolume()).toBe(DEFAULT_BGM_VOLUME);
+
+    store.set(BGM_STORAGE_KEY, "");
+    expect(readStoredVolume()).toBe(DEFAULT_BGM_VOLUME);
+
+    store.set(BGM_STORAGE_KEY, "   ");
+    expect(readStoredVolume()).toBe(DEFAULT_BGM_VOLUME);
+
+    store.set(BGM_STORAGE_KEY, "not-a-number");
+    expect(readStoredVolume()).toBe(DEFAULT_BGM_VOLUME);
+
     writeStoredVolume(0.62);
     expect(store.get(BGM_STORAGE_KEY)).toBe("0.62");
     expect(readStoredVolume()).toBe(0.62);
+
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: () => {
+          throw new Error("SecurityError");
+        },
+        setItem: () => {
+          throw new Error("SecurityError");
+        },
+      },
+    });
+    expect(readStoredVolume()).toBe(DEFAULT_BGM_VOLUME);
+    expect(() => writeStoredVolume(0.5)).not.toThrow();
   });
 
   it("ships a valid non-empty MP3 file at public/audio/detective-noir.mp3", () => {
