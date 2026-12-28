@@ -87,7 +87,7 @@ function createSwHarness(options?: { quotaExceeded?: boolean }) {
       const lookupKey = matchOptions?.ignoreSearch
         ? parsed.pathname
         : `${parsed.pathname}${parsed.search}`;
-      return cacheMap.get(lookupKey) ?? cacheMap.get(parsed.pathname);
+      return cacheMap.get(lookupKey);
     },
   };
 
@@ -104,9 +104,18 @@ function createSwHarness(options?: { quotaExceeded?: boolean }) {
     let body = "asset-bytes";
     if (pathname === "/") {
       body =
-        '<html><head><link rel="stylesheet" href="/_next/static/css/app.css"></head><script src="/_next/static/chunks/main.js"></script></html>';
-    } else if (pathname === "/_next/static/css/app.css") {
-      body = 'body { src: url("/_next/static/media/inter.woff2"); }';
+        '<html><head><link rel="stylesheet" href="/_next/static/css/102ad61f078de9ee.css"><link rel="stylesheet" href="/_next/static/css/BcQ7t_sq.css"></head>' +
+        '<script src="/_next/static/chunks/BkQS62ob.js"></script>' +
+        '<script src="/_next/static/chunks/B-VGUzjG.js"></script>' +
+        '<script src="/_next/static/chunks/main-app.js"></script>' +
+        '<script src="/_next/static/development/_buildManifest.js"></script>' +
+        '<script>self.__next_f.push([1,"\\\"/_next/static/media/eincryptor_core_bg.BvIhI30O.wasm\\\""])</script></html>';
+    } else if (pathname === "/_next/static/css/102ad61f078de9ee.css") {
+      body =
+        'body { src: url("/_next/static/media/0aa834ed78bf6d07-s.woff2"), url("/_next/static/media/586e57b3d60ee73a-s.p.woff2"); }';
+    } else if (pathname === "/_next/static/css/BcQ7t_sq.css") {
+      body =
+        'body { src: url("/_next/static/_vinext_fonts/inter-9df0d028785c/inter-8db98500.woff2"); }';
     }
 
     const resp = new Response(body, { status: nextResponseStatus });
@@ -128,7 +137,7 @@ function createSwHarness(options?: { quotaExceeded?: boolean }) {
     caches: {
       open: async () => mockCache,
       match: mockCache.match,
-      keys: async () => ["eincryptor-shell-v2", "eincryptor-shell-v3"],
+      keys: async () => ["eincryptor-shell-v3", "eincryptor-shell-v4"],
       delete: async (name: string) => {
         deletedCaches.push(name);
         return true;
@@ -170,6 +179,19 @@ function createSwHarness(options?: { quotaExceeded?: boolean }) {
         });
         await pending;
       }
+    },
+    dispatchMessage: async (data: unknown) => {
+      const fns = listeners.get("message") ?? [];
+      const pending: Promise<unknown>[] = [];
+      for (const fn of fns) {
+        fn({
+          data,
+          waitUntil: (p: Promise<unknown>) => {
+            pending.push(p);
+          },
+        });
+      }
+      await Promise.all(pending);
     },
     dispatchFetch: async (request: Request): Promise<Response | undefined> => {
       const fns = listeners.get("fetch") ?? [];
@@ -263,20 +285,43 @@ describe("PWA manifest, icons, and offline service worker", () => {
     expect(ico.readUInt16LE(4)).toBe(2);
   });
 
-  it("precaches shell, icons, favicon, WASM, Next.js chunks/fonts, evicts v2, and serves offline", async () => {
+  it("precaches shell, icons, favicon, WASM, hashed static chunks/fonts, evicts v3, bypasses /api/ and /audio/, and serves offline", async () => {
     const harness = createSwHarness();
     await harness.dispatchLifecycle("install");
     await harness.dispatchLifecycle("activate");
 
-    expect(harness.deletedCaches).toEqual(["eincryptor-shell-v2"]);
+    expect(harness.deletedCaches).toEqual(["eincryptor-shell-v3"]);
     expect(harness.cacheMap.has("/")).toBe(true);
     expect(harness.cacheMap.has("/favicon.ico")).toBe(true);
     expect(harness.cacheMap.has("/icons/icon-512.png")).toBe(true);
     expect(harness.cacheMap.has("/icons/icon.svg")).toBe(true);
     expect(harness.cacheMap.has("/wasm/eincryptor_core_bg.wasm")).toBe(true);
-    expect(harness.cacheMap.has("/_next/static/chunks/main.js")).toBe(true);
-    expect(harness.cacheMap.has("/_next/static/css/app.css")).toBe(true);
-    expect(harness.cacheMap.has("/_next/static/media/inter.woff2")).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/css/102ad61f078de9ee.css")).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/css/BcQ7t_sq.css")).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/chunks/BkQS62ob.js")).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/chunks/B-VGUzjG.js")).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/media/eincryptor_core_bg.BvIhI30O.wasm")).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/media/0aa834ed78bf6d07-s.woff2")).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/media/586e57b3d60ee73a-s.p.woff2")).toBe(true);
+    expect(
+      harness.cacheMap.has("/_next/static/_vinext_fonts/inter-9df0d028785c/inter-8db98500.woff2")
+    ).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/chunks/main-app.js")).toBe(false);
+    expect(harness.cacheMap.has("/_next/static/development/_buildManifest.js")).toBe(false);
+    expect(
+      Array.from(harness.cacheMap.keys()).some((key) => key.endsWith("\\"))
+    ).toBe(false);
+
+    await harness.dispatchMessage({
+      type: "CACHE_ASSETS",
+      urls: [
+        "/_next/static/chunks/255-7494a9ede854e6b1.js?dpl=cf1",
+        "/_next/static/chunks/webpack.js",
+        "/_next/static/chunks/main-app.js",
+      ],
+    });
+    expect(harness.cacheMap.has("/_next/static/chunks/255-7494a9ede854e6b1.js")).toBe(true);
+    expect(harness.cacheMap.has("/_next/static/chunks/webpack.js")).toBe(false);
 
     harness.setOffline(true);
 
@@ -290,13 +335,38 @@ describe("PWA manifest, icons, and offline service worker", () => {
     );
     expect(wasmResp?.status).toBe(200);
 
-    const chunkResp = await harness.dispatchFetch(
-      new Request("http://localhost:3000/_next/static/chunks/main.js")
+    const viteChunkResp = await harness.dispatchFetch(
+      new Request("http://localhost:3000/_next/static/chunks/BkQS62ob.js")
     );
-    expect(chunkResp?.status).toBe(200);
+    expect(viteChunkResp?.status).toBe(200);
+
+    const nextCssResp = await harness.dispatchFetch(
+      new Request("http://localhost:3000/_next/static/css/102ad61f078de9ee.css")
+    );
+    expect(nextCssResp?.status).toBe(200);
+
+    const queryHashedResp = await harness.dispatchFetch(
+      new Request("http://localhost:3000/_next/static/chunks/255-7494a9ede854e6b1.js?dpl=cf1")
+    );
+    expect(queryHashedResp?.status).toBe(200);
+
+    const unhashedDevChunk = await harness.dispatchFetch(
+      new Request("http://localhost:3000/_next/static/chunks/app/page.js")
+    );
+    expect(unhashedDevChunk).toBeUndefined();
+
+    const unhashedMainApp = await harness.dispatchFetch(
+      new Request("http://localhost:3000/_next/static/chunks/main-app.js")
+    );
+    expect(unhashedMainApp).toBeUndefined();
+
+    const devManifest = await harness.dispatchFetch(
+      new Request("http://localhost:3000/_next/static/development/_buildManifest.js")
+    );
+    expect(devManifest).toBeUndefined();
 
     const missResp = await harness.dispatchFetch(
-      new Request("http://localhost:3000/_next/static/chunks/missing.js")
+      new Request("http://localhost:3000/_next/static/chunks/missing-deadbeef.js")
     );
     expect(missResp?.type).toBe("error");
 
@@ -304,20 +374,25 @@ describe("PWA manifest, icons, and offline service worker", () => {
       new Request("http://localhost:3000/api/grade")
     );
     expect(apiResp).toBeUndefined();
+
+    const audioResp = await harness.dispatchFetch(
+      new Request("http://localhost:3000/audio/detective-noir.mp3")
+    );
+    expect(audioResp).toBeUndefined();
   });
 
   it("skips caching HTTP 206 responses and absorbs QuotaExceededError via event.waitUntil", async () => {
     const harness206 = createSwHarness();
     harness206.setNextStatus(206);
     const resp206 = await harness206.dispatchFetch(
-      new Request("http://localhost:3000/_next/static/chunks/partial.js")
+      new Request("http://localhost:3000/_next/static/chunks/partial-1234abcd.js")
     );
     expect(resp206?.status).toBe(206);
-    expect(harness206.cacheMap.has("/_next/static/chunks/partial.js")).toBe(false);
+    expect(harness206.cacheMap.has("/_next/static/chunks/partial-1234abcd.js")).toBe(false);
 
     const harnessQuota = createSwHarness({ quotaExceeded: true });
     const respOk = await harnessQuota.dispatchFetch(
-      new Request("http://localhost:3000/_next/static/chunks/fresh.js")
+      new Request("http://localhost:3000/_next/static/chunks/fresh-1234abcd.js")
     );
     expect(respOk?.status).toBe(200);
     expect(harnessQuota.waitUntilPromises.length).toBeGreaterThan(0);

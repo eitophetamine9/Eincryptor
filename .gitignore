@@ -11,3 +11,6 @@ crates/eincryptor-core/target/
 *.log
 .DS_Store
 Thumbs.db
+/dist/
+.vinext/
+.cloudflare/
