@@ -54,7 +54,12 @@ export function useWalkthrough(
   const [hasCompleted, setHasCompleted] = useState<boolean>(true);
 
   useEffect(() => {
-    setHasCompleted(readWalkthroughCompleted());
+    const completed = readWalkthroughCompleted();
+    setHasCompleted(completed);
+    if (!completed) {
+      setStepIndex(0);
+      setIsOpen(true);
+    }
   }, []);
 
   const syncStepTab = useCallback(

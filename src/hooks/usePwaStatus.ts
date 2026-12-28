@@ -7,6 +7,31 @@ export interface PwaStatus {
   readonly swRegistered: boolean;
 }
 
+const HEX_HASHED_FILE_PATTERN =
+  /(?:^|[.-])[0-9a-f]{8,}(?:-[a-z0-9]+)?(?:\.[a-z0-9]+)+$/i;
+const VITE_HASHED_FILE_PATTERN =
+  /(?:^|[.-])(?=[A-Za-z0-9_-]{8}\.)(?=[A-Za-z0-9_-]*[0-9A-Z])[A-Za-z0-9_-]{8}\.(?:js|mjs|css|wasm|woff2?)$/;
+
+function isHashedStaticAsset(pathname: string): boolean {
+  if (
+    !pathname.startsWith("/_next/static/") &&
+    !pathname.startsWith("/assets/")
+  ) {
+    return false;
+  }
+  if (pathname.startsWith("/_next/static/development/")) {
+    return false;
+  }
+  const filename = pathname.slice(pathname.lastIndexOf("/") + 1);
+  if (!filename) {
+    return false;
+  }
+  return (
+    HEX_HASHED_FILE_PATTERN.test(filename) ||
+    VITE_HASHED_FILE_PATTERN.test(filename)
+  );
+}
+
 function collectLoadedStaticAssetPaths(): string[] {
   if (typeof performance === "undefined" || !performance.getEntriesByType) {
     return [];
@@ -14,11 +39,43 @@ function collectLoadedStaticAssetPaths(): string[] {
   const paths = new Set<string>();
   const origin = window.location.origin;
   for (const entry of performance.getEntriesByType("resource")) {
-    if (entry.name.startsWith(`${origin}/_next/static/`)) {
-      paths.add(entry.name.slice(origin.length));
+    let parsed: URL;
+    try {
+      parsed = new URL(entry.name);
+    } catch {
+      continue;
+    }
+    if (parsed.origin !== origin) {
+      continue;
+    }
+    if (isHashedStaticAsset(parsed.pathname)) {
+      paths.add(parsed.pathname);
     }
   }
   return Array.from(paths);
+}
+
+function purgeDevServiceWorkers(): void {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) =>
+        Promise.all(registrations.map((reg) => reg.unregister()))
+      )
+      .catch(() => {});
+  }
+  if (typeof caches !== "undefined") {
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith("eincryptor-shell-"))
+            .map((key) => caches.delete(key))
+        )
+      )
+      .catch(() => {});
+  }
 }
 
 export function usePwaStatus(): PwaStatus {
@@ -35,14 +92,19 @@ export function usePwaStatus(): PwaStatus {
     window.addEventListener("offline", handleOffline);
 
     let active = true;
-    if ("serviceWorker" in navigator) {
+    const isProduction = process.env.NODE_ENV === "production";
+
+    if (!isProduction) {
+      purgeDevServiceWorkers();
+    } else if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
         .then((registration) => {
           if (active) {
             setSwRegistered(true);
           }
-          const worker = registration.active ?? registration.installing ?? registration.waiting;
+          const worker =
+            registration.active ?? registration.installing ?? registration.waiting;
           const urls = collectLoadedStaticAssetPaths();
           if (worker && urls.length > 0) {
             worker.postMessage({ type: "CACHE_ASSETS", urls });
