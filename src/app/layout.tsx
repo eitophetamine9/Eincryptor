@@ -19,6 +19,16 @@ export const metadata: Metadata = {
   title: "Eincryptor — ARG Cipher & Visual Code Workbench",
   description:
     "Mobile-first PWA for learning ARG ciphers, Morse, Braille, ASL/FSL fingerspelling, and evaluating puzzles with Rust/WASM and Llama 3.3.",
+  manifest: "/manifest.json",
+  icons: {
+    icon: "/icons/icon.svg",
+    apple: "/icons/icon.svg",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Eincryptor",
+  },
 };
 
 export const viewport: Viewport = {

@@ -8,12 +8,14 @@ import { MorseTapperView } from "@/components/views/MorseTapperView";
 import { OverviewView } from "@/components/views/OverviewView";
 import { PuzzleGraderView } from "@/components/views/PuzzleGraderView";
 import { VisualCodesView } from "@/components/views/VisualCodesView";
+import { usePwaStatus } from "@/hooks/usePwaStatus";
 import { useWasmEngine } from "@/hooks/useWasmEngine";
 import type { AppTab } from "@/types/navigation";
 
 export function EincryptorApp() {
   const [activeTab, setActiveTab] = useState<AppTab>("overview");
   const engineState = useWasmEngine();
+  const { isOffline } = usePwaStatus();
   const prefersReduced = useReducedMotion();
 
   const renderActiveView = () => {
@@ -43,6 +45,7 @@ export function EincryptorApp() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         engineState={engineState}
+        isOffline={isOffline}
       >
         <AnimatePresence mode="wait">
           <motion.div

@@ -1,0 +1,26 @@
+{
+  "name": "Eincryptor — ARG Cipher & Visual Code Lab",
+  "short_name": "Eincryptor",
+  "description": "Mobile-first ARG cipher, Morse, Braille, and ASL/FSL workbench powered by Rust/WASM and a guarded Llama 3.3 AI grader.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["education", "utilities", "games"],
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

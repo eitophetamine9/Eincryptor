@@ -17,6 +17,7 @@ interface NavigationShellProps {
   readonly activeTab: AppTab;
   readonly onSelectTab: (tab: AppTab) => void;
   readonly engineState: WasmEngineState;
+  readonly isOffline: boolean;
   readonly children: ReactNode;
 }
 
@@ -43,6 +44,7 @@ export function NavigationShell({
   activeTab,
   onSelectTab,
   engineState,
+  isOffline,
   children,
 }: NavigationShellProps) {
   const isReady = engineState.status === "ready";
@@ -95,6 +97,11 @@ export function NavigationShell({
           </nav>
 
           <div className="flex items-center gap-2">
+            {isOffline ? (
+              <span className="inline-flex items-center rounded-full border border-white/[0.12] bg-[#111111] px-2.5 py-1.5 font-mono text-[10px] text-zinc-300">
+                OFFLINE
+              </span>
+            ) : null}
             <div
               className={[
                 "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[11px]",
