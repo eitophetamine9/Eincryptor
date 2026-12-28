@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { RaccoonNavMonogram } from "@/components/brand/RaccoonAsciiLogo";
+import { BgmController } from "@/components/layout/BgmController";
 import { BinaryPulseBackdrop } from "@/components/layout/BinaryPulseBackdrop";
 import type { WasmEngineState } from "@/hooks/useWasmEngine";
 import { NAV_ITEMS, type AppTab } from "@/types/navigation";
@@ -99,8 +100,9 @@ export function NavigationShell({
           </nav>
 
           <div className="flex items-center gap-2">
+            <BgmController />
             {isOffline ? (
-              <span className="inline-flex items-center rounded-full border border-white/[0.12] bg-[#111111] px-2.5 py-1.5 font-mono text-[10px] text-zinc-300">
+              <span className="hidden items-center rounded-full border border-white/[0.12] bg-[#111111] px-2.5 py-1.5 font-mono text-[10px] text-zinc-300 sm:inline-flex">
                 OFFLINE
               </span>
             ) : null}
@@ -118,8 +120,11 @@ export function NavigationShell({
                   isReady ? "bg-[#4ade80]" : "bg-zinc-500",
                 ].join(" ")}
               />
-              <span>
+              <span className="hidden sm:inline">
                 {isReady ? "WASM READY" : isError ? "WASM ERROR" : "LOADING"}
+              </span>
+              <span className="sm:hidden">
+                {isReady ? "WASM" : isError ? "ERR" : "..."}
               </span>
             </div>
           </div>
