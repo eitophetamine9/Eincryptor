@@ -29,7 +29,29 @@ body {
   mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, black 35%, transparent 95%);
 }
 
+@keyframes binaryPulse {
+  0%,
+  100% {
+    opacity: 0.015;
+  }
+  50% {
+    opacity: 0.13;
+  }
+}
+
+.binary-pulse-glyph {
+  opacity: 0.015;
+  animation-name: binaryPulse;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .binary-pulse-glyph {
+    animation: none !important;
+    opacity: 0.045;
+  }
+
   *,
   *::before,
   *::after {

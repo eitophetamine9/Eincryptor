@@ -2,31 +2,15 @@
 
 import { RaccoonBrandMark } from "@/components/brand/RaccoonBrandMark";
 
-export const HERO_RACCOON_ASCII = [
-  "        .-----------.",
-  "        |  _______  |",
-  "        | |=======| |",
-  "     ___|_|_______|_|___",
-  "    '---.___________,---'",
-  "       / /\\       /\\ \\",
-  "      | /  \\_____/  \\ |",
-  "      ||  .-------.  ||",
-  "      || ( [o]_[o] ) ||",
-  "     ==\\  \\   v   /  /==",
-  "     ===\\  '-----'  /===",
-  "         \\  \\===/  /",
-  "          '-.___.-'",
-].join("\n");
-
 export function RaccoonAsciiHero({
   verified = false,
 }: {
   readonly verified?: boolean;
 }) {
   return (
-    <div className="relative mx-auto w-full max-w-[340px] overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0a0a0a]/95 px-4 py-5 shadow-[0_24px_80px_rgba(0,0,0,0.9)]">
+    <div className="relative mx-auto w-full max-w-[340px] overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0a0a0a]/95 px-5 py-5 shadow-[0_24px_80px_rgba(0,0,0,0.9)]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-      <div className="mb-3 flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+      <div className="mb-4 flex items-center justify-between border-b border-white/[0.06] pb-2.5">
         <span className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.2em] text-zinc-500 uppercase">
           <RaccoonBrandMark size={16} framed={false} decorative />
           EINCRYPTOR // MASK-01
@@ -41,15 +25,20 @@ export function RaccoonAsciiHero({
           {verified ? "VERIFIED" : "SYNCING"}
         </span>
       </div>
-      <pre
-        aria-label="Monochrome ASCII art of a raccoon wearing a top hat"
-        className="mx-auto w-fit overflow-hidden font-mono text-[10px] leading-[1.2] tracking-[0.02em] text-zinc-200 select-none sm:text-[11px]"
-      >
-        {HERO_RACCOON_ASCII}
-      </pre>
-      <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-2.5 font-mono text-[10px] text-zinc-500">
+
+      <div className="relative flex items-center justify-center py-2">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute h-44 w-44 rounded-full bg-[radial-gradient(circle,rgba(74,222,128,0.16)_0%,rgba(16,185,129,0.04)_52%,transparent_75%)] blur-xl"
+        />
+        <div className="relative z-10 w-52 sm:w-60">
+          <RaccoonBrandMark size={512} format="png" framed={false} />
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-2.5 font-mono text-[10px] text-zinc-500">
         <span>RUST/WASM CORE</span>
-        <span>ZERO-HALLUCINATION</span>
+        <span>11 CODECS</span>
       </div>
     </div>
   );
