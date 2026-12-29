@@ -6,6 +6,21 @@ import {
   type SolvabilityResult,
   type WasmResult,
 } from "@/types/cipher";
+import {
+  DtmfToneSchema,
+  MetadataReportSchema,
+  NonogramCheckSchema,
+  SlidingCheckSchema,
+  StateMachineResultSchema,
+  SudokuCheckSchema,
+  type DtmfTone,
+  type MetadataReport,
+  type NonogramCheck,
+  type SlidingCheck,
+  type StateMachineResult,
+  type StateTransition,
+  type SudokuCheck,
+} from "@/types/forensics";
 
 export interface EincryptorEngine {
   caesarEncode(input: string, shift: number): WasmResult<string>;
@@ -34,9 +49,36 @@ export interface EincryptorEngine {
     cipher: CipherId,
     answer: string
   ): WasmResult<SolvabilityResult>;
+  zeroWidthEncode(cover: string, secret: string): WasmResult<string>;
+  zeroWidthDecode(text: string): WasmResult<string>;
+  inspectFileMetadata(bytes: Uint8Array): WasmResult<MetadataReport>;
+  dtmfFrequencies(symbol: string): WasmResult<DtmfTone>;
+  dtmfDecodePairs(pairsCsv: string): WasmResult<string>;
+  verifyNonogram(
+    grid: readonly (readonly number[])[],
+    rowClues: readonly (readonly number[])[],
+    colClues: readonly (readonly number[])[]
+  ): WasmResult<NonogramCheck>;
+  verifySudoku(
+    grid: readonly (readonly number[])[],
+    boxRows: number,
+    boxCols: number
+  ): WasmResult<SudokuCheck>;
+  checkSlidingPuzzle(
+    tiles: readonly number[],
+    size: number
+  ): WasmResult<SlidingCheck>;
+  evaluateStateMachine(
+    transitions: readonly StateTransition[],
+    start: string,
+    accept: string,
+    inputs: readonly string[]
+  ): WasmResult<StateMachineResult>;
 }
 
 const UNMAPPED_BRAILLE = "\uFFFD";
+const MAX_METADATA_BYTES = 16 * 1024 * 1024;
+const MAX_NONOGRAM_DIM = 15;
 
 let wasmReady = false;
 
@@ -72,6 +114,36 @@ function isValidBrailleMask(bits: number): boolean {
 
 function isValidRailCount(rails: number): boolean {
   return Number.isInteger(rails) && rails >= 2 && rails <= 10;
+}
+
+function isValidSudokuBox(boxRows: number, boxCols: number): boolean {
+  if (!Number.isInteger(boxRows) || !Number.isInteger(boxCols)) {
+    return false;
+  }
+  return (
+    (boxRows === 2 && boxCols === 2) ||
+    (boxRows === 2 && boxCols === 3) ||
+    (boxRows === 3 && boxCols === 3)
+  );
+}
+
+function isValidSlidingSize(size: number): boolean {
+  return Number.isInteger(size) && size >= 2 && size <= 5;
+}
+
+function isIntegerMatrixInRange(
+  matrix: readonly (readonly number[])[],
+  min: number,
+  max: number
+): boolean {
+  for (const row of matrix) {
+    for (const val of row) {
+      if (!Number.isInteger(val) || val < min || val > max) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 export function createEngine(): EincryptorEngine {
@@ -186,6 +258,135 @@ export function createEngine(): EincryptorEngine {
           answer
         );
         return SolvabilityResultSchema.parse(raw);
+      });
+    },
+    zeroWidthEncode(cover: string, secret: string): WasmResult<string> {
+      return runSafe(() => wasm.zero_width_encode(cover, secret));
+    },
+    zeroWidthDecode(text: string): WasmResult<string> {
+      return runSafe(() => wasm.zero_width_decode(text));
+    },
+    inspectFileMetadata(bytes: Uint8Array): WasmResult<MetadataReport> {
+      if (!(bytes instanceof Uint8Array)) {
+        return { ok: false, error: "File metadata input must be a Uint8Array" };
+      }
+      if (bytes.byteLength > MAX_METADATA_BYTES) {
+        return {
+          ok: false,
+          error: "File metadata input exceeds 16 MB inspection limit",
+        };
+      }
+      return runSafe(() => {
+        const raw: unknown = wasm.inspect_file_metadata(bytes);
+        return MetadataReportSchema.parse(raw);
+      });
+    },
+    dtmfFrequencies(symbol: string): WasmResult<DtmfTone> {
+      return runSafe(() => {
+        const raw: unknown = wasm.dtmf_frequencies(symbol);
+        return DtmfToneSchema.parse(raw);
+      });
+    },
+    dtmfDecodePairs(pairsCsv: string): WasmResult<string> {
+      return runSafe(() => wasm.dtmf_decode_pairs(pairsCsv));
+    },
+    verifyNonogram(
+      grid: readonly (readonly number[])[],
+      rowClues: readonly (readonly number[])[],
+      colClues: readonly (readonly number[])[]
+    ): WasmResult<NonogramCheck> {
+      if (!isIntegerMatrixInRange(grid, 0, 1)) {
+        return {
+          ok: false,
+          error: "Nonogram grid cells must be integers 0 or 1",
+        };
+      }
+      if (
+        !isIntegerMatrixInRange(rowClues, 0, MAX_NONOGRAM_DIM) ||
+        !isIntegerMatrixInRange(colClues, 0, MAX_NONOGRAM_DIM)
+      ) {
+        return {
+          ok: false,
+          error: "Nonogram clues must be integers between 0 and 15",
+        };
+      }
+      return runSafe(() => {
+        const raw: unknown = wasm.verify_nonogram(
+          JSON.stringify(grid),
+          JSON.stringify(rowClues),
+          JSON.stringify(colClues)
+        );
+        return NonogramCheckSchema.parse(raw);
+      });
+    },
+    verifySudoku(
+      grid: readonly (readonly number[])[],
+      boxRows: number,
+      boxCols: number
+    ): WasmResult<SudokuCheck> {
+      if (!isValidSudokuBox(boxRows, boxCols)) {
+        return {
+          ok: false,
+          error: "Sudoku box dimensions must be 2x2, 2x3, or 3x3 integers",
+        };
+      }
+      const size = boxRows * boxCols;
+      if (!isIntegerMatrixInRange(grid, 0, size)) {
+        return {
+          ok: false,
+          error: `Sudoku cells must be integers between 0 and ${size}`,
+        };
+      }
+      return runSafe(() => {
+        const raw: unknown = wasm.verify_sudoku(
+          JSON.stringify(grid),
+          boxRows,
+          boxCols
+        );
+        return SudokuCheckSchema.parse(raw);
+      });
+    },
+    checkSlidingPuzzle(
+      tiles: readonly number[],
+      size: number
+    ): WasmResult<SlidingCheck> {
+      if (!isValidSlidingSize(size)) {
+        return {
+          ok: false,
+          error: "Sliding puzzle size must be an integer between 2 and 5",
+        };
+      }
+      const maxTile = size * size - 1;
+      for (const tile of tiles) {
+        if (!Number.isInteger(tile) || tile < 0 || tile > maxTile) {
+          return {
+            ok: false,
+            error: `Sliding puzzle tiles must be integers between 0 and ${maxTile}`,
+          };
+        }
+      }
+      return runSafe(() => {
+        const raw: unknown = wasm.check_sliding_puzzle(
+          JSON.stringify(tiles),
+          size
+        );
+        return SlidingCheckSchema.parse(raw);
+      });
+    },
+    evaluateStateMachine(
+      transitions: readonly StateTransition[],
+      start: string,
+      accept: string,
+      inputs: readonly string[]
+    ): WasmResult<StateMachineResult> {
+      return runSafe(() => {
+        const raw: unknown = wasm.evaluate_state_machine(
+          JSON.stringify(transitions),
+          start,
+          accept,
+          JSON.stringify(inputs)
+        );
+        return StateMachineResultSchema.parse(raw);
       });
     },
   };
