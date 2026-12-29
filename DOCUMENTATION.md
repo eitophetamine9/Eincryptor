@@ -13,27 +13,28 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 ```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ Client (Next.js 15 App Router + React 19 + Tailwind CSS v4 + Motion)    │
-│  ├── BinaryPulseBackdrop (pure-CSS GPU opacity ambient binary matrix)   │
+│  ├── BinaryPulseBackdrop (vertical Matrix binary rain + breathing)      │
 │  ├── BgmController (lazy-loaded CC BY 4.0 detective noir loop + vol)    │
-│  └── Overview ── Cipher Lab ── Morse Tapper ── Visual Codes ── Grader   │
-│                     │               │               │            │      │
-│                     ▼               ▼               ▼            ▼      │
-│           src/lib/wasm-client.ts  morse-audio.ts  fingerspelling fetch  │
-│                     │               │                             │     │
-│                     ▼               ▼                             │     │
-│      /wasm/eincryptor_core_bg.wasm  Web Audio API                 │     │
-│           (cached by public/sw.js)  (650 Hz Sine CW)              │     │
-└───────────────────────────────────────────────────────────────────┼─────┘
-                                                                    │
-                                                  POST /api/grade   ▼
+│  └── Overview ─ Ciphers ─ Signals ─ Visual ─ Logic ─ OSINT ─ Grader     │
+│                   │          │         │       │       │        │       │
+│                   ▼          ▼         ▼       ▼       ▼        ▼       │
+│        wasm-client.ts  signal-dsp.ts  Braille/  WASM  image-   fetch    │
+│        (31 Rust fns)   morse-audio.ts ASL/FSL  Logic forensics  │       │
+│                   │          │         │       │       │        │       │
+│                   ▼          ▼         ▼       ▼       ▼        │       │
+│      /wasm/eincryptor_core_bg.wasm  Web Audio  Canvas + Virtual FS      │
+│          (cached by public/sw.js v4)  CW/DTMF                           │
+└─────────────────────────────────────────────────────────────────┼───────┘
+                                                                  │
+                                                POST /api/grade   ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Server (Next.js Node.js Route Handler — src/app/api/grade/route.ts)     │
+│ Server (Cloudflare Workers via vinext / Next.js Node.js locally)        │
 │                                                                         │
 │  1. Content-Type: application/json check (HTTP 415 on mismatch)         │
 │  2. Fixed-window LRU rate limiter (20 req/60s, max 1,000 keys)          │
 │  3. Bounded stream body reader (hard abort > 8,192 bytes -> HTTP 413)   │
 │  4. Zod payload validation (prompt <= 1,500 chars, answer <= 200 chars) │
-│  5. Stage 1: src/lib/wasm-server.ts -> verify_puzzle_solvability()      │
+│  5. Stage 1: wasm-server-worker.ts / wasm-server.ts -> solvability()    │
 │  6. Layer 1 Prompt Guard: NFKC + [\p{Cf}\p{Cc}] strip + scope check     │
 │  7. Stage 2: Groq API (llama-3.3-70b-versatile, json_object, 15s)       │
 │  8. Layer 3 Output Validator: Zod discriminated union on `in_scope`     │
@@ -157,7 +158,7 @@ JavaScript `number` arguments crossing into Rust `u8` WASM parameters truncate m
 - **ASL / FSL Fingerspelling (`src/data/fingerspelling.ts`, `HandGlyph.tsx`)**: 26-letter ASL and 28-glyph FSL (including NFC-normalized `Ñ` and greedy `NG` digraph matching) rendered as monochrome geometric SVGs.
 - **Vertical Matrix Binary Backdrop (`BinaryPulseBackdrop.tsx`, `src/app/globals.css`)**: 13 fixed `pointer-events-none` vertical binary columns (`MATRIX_COLUMNS`) animated via dual GPU-composited CSS keyframes (`matrixFall` `translate3d` drift + `matrixBreathe` `opacity: 0.025 <-> 0.17`) behind a vertical fade mask, freezing statically at `opacity: 0.05` under `@media (prefers-reduced-motion: reduce)`.
 - **Signals Lab (`SignalLabView.tsx`, `src/lib/signal-dsp.ts`)**: Unifies `MorseTapperView` alongside an interactive **Spectrogram & Frame Scrubber** (Radix-2 FFT waterfall, 1.2–5.2 kHz additive text-to-spectrogram `.WAV` synthesizer, bounded 5–8 MB audio uploads, 24-frame clue reel with single-frame flash on Frame #14, and `.vtt`/`.srt` cue parser flagging `<= 250 ms` cues), **Martin M1 SSTV & Numbers Station Radio** (120×80 progressive scanline canvas + Caesar shift + cancellable Web Audio chirp preview), and **DTMF Keyer** (4×4 ITU-T Q.23 pad + WASM pair decoder).
-- **Logic Lab (`LogicLabView.tsx`, `src/data/logic-puzzles.ts`)**: Interactive 5×5 & 7×7 Nonograms (sticky row clues, tap/right-click marking), 4×4 & 6×6 Coordinate Sudoku locks (mathematically unique solutions, roving keyboard focus), 3×3 Sliding Tile & Fragment Swap challenges (legal-move shuffles, atomic state updates), and 5-state Deterministic Finite Automata (SVG self-loops & trace) + Sequence Coordinate Locks—all verified via Rust/WASM.
+- **Logic Lab (`LogicLabView.tsx`, `src/data/logic-puzzles.ts`)**: Interactive 5×5 & 7×7 Nonograms (sticky row clues, tap/right-click marking), 4×4 & 6×6 Coordinate Sudoku locks (mathematically unique solutions, roving keyboard focus), 3×3 Sliding Tile puzzles (legal-move shuffles, atomic state updates), and 5-state Deterministic Finite Automata (SVG self-loops & trace) verified via Rust/WASM, paired with deterministic TypeScript 6-shard Fragment Swap challenges and Sequence Coordinate Locks (`verifySequenceLock`).
 - **OSINT & Forensics Lab (`OsintLabView.tsx`, `src/lib/image-forensics.ts`, `src/data/osint-cases.ts`)**: 16 MB file dropzone + built-in CRC-32 forensic PNG (with `tEXt` + trailing bytes after `IEND`) and archived HTML trail inspector wired to Rust/WASM `inspectFileMetadata` + Zero-Width Unicode Stego Studio; client-side RGBA Brightness/Contrast/Invert/Channel/LSB bit-plane & Official-vs-Leaked pixel-diff heatmap canvas; and an in-memory Virtual Desktop Hunt (`/briefcase`, `/logs`, `/archives`, `/drafts`, hidden `.case_manifest`, traversal-safe `ls`/`cat`/`grep`/`strings`/`find`/`cd` shell, and verifiable breadcrumb objectives).
 - **Dynamic Interactive Walkthrough (`src/data/walkthrough.ts`, `src/hooks/useWalkthrough.ts`, `src/components/layout/WalkthroughOverlay.tsx`)**: 10-step non-modal guided tour covering all 7 tabs (`overview`, `cipher-lab`, `signal-lab`, `visual-codes`, `logic-lab`, `osint-lab`, `ai-grader`) that auto-opens inside `useEffect` on first visit (keeping SSR state deterministic at `isOpen: false`), switches `activeTab`, auto-focuses view sub-modes live, supports `ArrowLeft`/`ArrowRight`/`Escape` (layered cleanly behind `#bgm-popover` and ignoring modifier keys/editable targets), and persists completion in `localStorage` (`eincryptor-walkthrough-completed`).
 
@@ -208,7 +209,7 @@ Automated checks enforce strict TypeScript (`strict: true`, `noUncheckedIndexedA
 | WASM Core Bridge | `npm test` (`tests/wasm.test.ts`) | 9 tests including `u8` shift/rail/Braille guards, Runic keypad parity, and solvability |
 | WASM Forensics & Logic | `npm test` (`tests/wasm-forensics.test.ts`) | 10 tests covering zero-width stego, PNG/JPEG/HTML inspection, DTMF, Nonogram/Sudoku/Sliding/FSM & adversarial caps |
 | Signals & DSP | `npm test` (`tests/signal-dsp.test.ts`) | 11 tests covering FFT spectrogram band energy, RIFF/WAVE headers, SSTV, `.vtt`/`.srt` flash cues, and `NaN`/cap hardening |
-| Logic Presets | `npm test` (`tests/logic-puzzles.test.ts`) | 5 tests verifying every Nonogram, unique Sudoku, Sliding parity, DFA, and Sequence Lock preset against Rust/WASM |
+| Logic Presets | `npm test` (`tests/logic-puzzles.test.ts`) | 5 tests verifying every Nonogram, unique Sudoku, Sliding parity, and DFA preset against Rust/WASM plus deterministic Fragment Swap and Sequence Lock checks |
 | OSINT & Forensics | `npm test` (`tests/osint-forensics.test.ts`) | 6 tests verifying sample CRC-32 PNG & HTML evidence via Rust/WASM, pixel filters/diff, and virtual FS traversal safety |
 | Visual & Morse Data | `npm test` (`tests/fingerspelling.test.ts`) | 3 tests verifying ASL/FSL counts, `NG` digraph, NFD `Ñ`, and Braille/Morse WASM parity |
 | Web Audio Synth | `npm test` (`tests/morse-audio.test.ts`) | 2 tests verifying ITU 7-unit word gaps and immediate oscillator cancellation |

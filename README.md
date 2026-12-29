@@ -45,7 +45,7 @@ Instead of asking an AI to guess cipher letters (which AIs frequently get wrong)
   - **ASL & FSL Fingerspelling**: Switch between **American Sign Language (ASL)** and **Filipino Sign Language (FSL, including `Ñ` and `NG`)**, inspect hand-position diagrams, and type any word to spell it visually.
 - **Logic Lab (Grids, Tiles & State Machines)** —
   - **Nonogram Grids (`5×5` & `7×7`)** and **Coordinate Sudoku Locks (`4×4` & `6×6`)** verified in Rust/WASM that reveal vault PINs and coordinates on solve.
-  - **Sliding & Swap Tile Fragment Puzzles (`3×3`)** with live solvability/inversion parity checks.
+  - **Sliding Tile Puzzles (`3×3`)** with live Rust/WASM solvability/inversion parity checks, plus **6-Shard Fragment Swap** puzzles.
   - **Multi-Step State Machine Gates & Sequence Locks** with an interactive 5-state DFA diagram, transition trace, and coordinate dials.
 - **OSINT & Forensics Lab (Digital & Web Sleuthing)** —
   - **Metadata & History Trails**: Drop any PNG, JPEG, HTML, or text file (or load built-in ARG evidence) to inspect PNG chunks & trailing bytes after `IEND`, JPEG EXIF/COM strings, HTML comments, edit-history diffs, and hidden zero-width Unicode watermarks in Rust/WASM.

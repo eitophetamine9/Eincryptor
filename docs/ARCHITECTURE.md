@@ -54,7 +54,7 @@ Browser (PWA + Service Worker v4 + BinaryPulseBackdrop + 10-Step Walkthrough)
 
 ### 4. Visual, Logic & OSINT Labs
 - **Visual Codes (`src/data/fingerspelling.ts`, `src/components/visual/HandGlyph.tsx`)**: 6-dot Braille pad via Rust/WASM `brailleLookup` and ASL/FSL toggle (26 ASL / 28 FSL glyphs including NFC `Ñ` and greedy `NG`).
-- **Logic Lab (`src/data/logic-puzzles.ts`, `src/components/views/LogicLabView.tsx`)**: Nonograms, uniquely solvable Coordinate Sudoku locks, 3×3 Sliding & Swap tile fragments, 5-state DFAs, and Sequence Coordinate Locks verified by Rust/WASM.
+- **Logic Lab (`src/data/logic-puzzles.ts`, `src/components/views/LogicLabView.tsx`)**: Nonograms, uniquely solvable Coordinate Sudoku locks, 3×3 Sliding Tile puzzles, and 5-state DFAs verified by Rust/WASM, alongside deterministic TypeScript 6-shard Fragment Swap challenges and Sequence Coordinate Locks.
 - **OSINT Lab (`src/lib/image-forensics.ts`, `src/data/osint-cases.ts`, `src/components/views/OsintLabView.tsx`)**: File metadata/zero-width inspector, RGBA Brightness/Contrast/Channel/LSB & pixel-diff heatmap lab, and Virtual Desktop Hunt shell.
 
 ### 5. Offline PWA (`public/manifest.json`, `public/sw.js`)
