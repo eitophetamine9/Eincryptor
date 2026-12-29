@@ -21,9 +21,19 @@ export function caesar_decode(input: string, shift: number): string;
 
 export function caesar_encode(input: string, shift: number): string;
 
+export function check_sliding_puzzle(tiles_json: string, size: number): any;
+
+export function dtmf_decode_pairs(pairs_csv: string): string;
+
+export function dtmf_frequencies(symbol: string): any;
+
+export function evaluate_state_machine(transitions_json: string, start: string, accept: string, inputs_json: string): any;
+
 export function hex_decode(input: string): string;
 
 export function hex_encode(input: string): string;
+
+export function inspect_file_metadata(bytes: Uint8Array | number[]): any;
 
 export function morse_decode(input: string): string;
 
@@ -39,11 +49,19 @@ export function runic_decode(input: string): string;
 
 export function runic_encode(input: string): string;
 
+export function verify_nonogram(grid_json: string, row_clues_json: string, col_clues_json: string): any;
+
 export function verify_puzzle_solvability(prompt: string, cipher: string, answer: string): any;
+
+export function verify_sudoku(grid_json: string, box_rows: number, box_cols: number): any;
 
 export function vigenere_decode(input: string, key: string): string;
 
 export function vigenere_encode(input: string, key: string): string;
+
+export function zero_width_decode(text: string): string;
+
+export function zero_width_encode(cover: string, secret: string): string;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
@@ -59,8 +77,13 @@ export interface InitOutput {
     readonly braille_lookup: (a: number) => number;
     readonly caesar_decode: (a: number, b: number, c: number) => [number, number, number, number];
     readonly caesar_encode: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly check_sliding_puzzle: (a: number, b: number, c: number) => [number, number, number];
+    readonly dtmf_decode_pairs: (a: number, b: number) => [number, number, number, number];
+    readonly dtmf_frequencies: (a: number, b: number) => [number, number, number];
+    readonly evaluate_state_machine: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];
     readonly hex_decode: (a: number, b: number) => [number, number, number, number];
     readonly hex_encode: (a: number, b: number) => [number, number];
+    readonly inspect_file_metadata: (a: number, b: number) => [number, number, number];
     readonly morse_decode: (a: number, b: number) => [number, number, number, number];
     readonly morse_encode: (a: number, b: number) => [number, number];
     readonly rail_fence_decode: (a: number, b: number, c: number) => [number, number, number, number];
@@ -68,9 +91,13 @@ export interface InitOutput {
     readonly rot47_transform: (a: number, b: number) => [number, number];
     readonly runic_decode: (a: number, b: number) => [number, number, number, number];
     readonly runic_encode: (a: number, b: number) => [number, number];
+    readonly verify_nonogram: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
     readonly verify_puzzle_solvability: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+    readonly verify_sudoku: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly vigenere_decode: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly vigenere_encode: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly zero_width_decode: (a: number, b: number) => [number, number, number, number];
+    readonly zero_width_encode: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;

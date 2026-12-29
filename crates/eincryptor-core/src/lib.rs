@@ -4,12 +4,15 @@ pub mod base64_codec;
 pub mod binary_codec;
 pub mod braille;
 pub mod caesar;
+pub mod dtmf;
 pub mod hex_codec;
+pub mod logic_puzzles;
 pub mod morse;
 pub mod rail_fence;
 pub mod rot47;
 pub mod runic;
 pub mod solvability;
+pub mod stego;
 pub mod vigenere;
 
 use wasm_bindgen::prelude::*;
@@ -126,5 +129,69 @@ pub fn verify_puzzle_solvability(
     answer: &str,
 ) -> Result<JsValue, JsValue> {
     let result = solvability::verify(prompt, cipher, answer);
+    serde_wasm_bindgen::to_value(&result).map_err(|err| JsValue::from_str(&err.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn zero_width_encode(cover: &str, secret: &str) -> Result<String, JsValue> {
+    stego::zero_width_encode(cover, secret).map_err(|err| JsValue::from_str(&err))
+}
+
+#[wasm_bindgen]
+pub fn zero_width_decode(text: &str) -> Result<String, JsValue> {
+    stego::zero_width_decode(text).map_err(|err| JsValue::from_str(&err))
+}
+
+#[wasm_bindgen]
+pub fn inspect_file_metadata(bytes: &[u8]) -> Result<JsValue, JsValue> {
+    let report = stego::inspect_file_metadata(bytes);
+    serde_wasm_bindgen::to_value(&report).map_err(|err| JsValue::from_str(&err.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn dtmf_frequencies(symbol: &str) -> Result<JsValue, JsValue> {
+    let tone = dtmf::dtmf_frequencies(symbol).map_err(|err| JsValue::from_str(&err))?;
+    serde_wasm_bindgen::to_value(&tone).map_err(|err| JsValue::from_str(&err.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn dtmf_decode_pairs(pairs_csv: &str) -> Result<String, JsValue> {
+    dtmf::dtmf_decode_pairs(pairs_csv).map_err(|err| JsValue::from_str(&err))
+}
+
+#[wasm_bindgen]
+pub fn verify_nonogram(
+    grid_json: &str,
+    row_clues_json: &str,
+    col_clues_json: &str,
+) -> Result<JsValue, JsValue> {
+    let check = logic_puzzles::verify_nonogram(grid_json, row_clues_json, col_clues_json)
+        .map_err(|err| JsValue::from_str(&err))?;
+    serde_wasm_bindgen::to_value(&check).map_err(|err| JsValue::from_str(&err.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn verify_sudoku(grid_json: &str, box_rows: u8, box_cols: u8) -> Result<JsValue, JsValue> {
+    let check = logic_puzzles::verify_sudoku(grid_json, box_rows, box_cols)
+        .map_err(|err| JsValue::from_str(&err))?;
+    serde_wasm_bindgen::to_value(&check).map_err(|err| JsValue::from_str(&err.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn check_sliding_puzzle(tiles_json: &str, size: u8) -> Result<JsValue, JsValue> {
+    let check = logic_puzzles::check_sliding_puzzle(tiles_json, size)
+        .map_err(|err| JsValue::from_str(&err))?;
+    serde_wasm_bindgen::to_value(&check).map_err(|err| JsValue::from_str(&err.to_string()))
+}
+
+#[wasm_bindgen]
+pub fn evaluate_state_machine(
+    transitions_json: &str,
+    start: &str,
+    accept: &str,
+    inputs_json: &str,
+) -> Result<JsValue, JsValue> {
+    let result = logic_puzzles::evaluate_state_machine(transitions_json, start, accept, inputs_json)
+        .map_err(|err| JsValue::from_str(&err))?;
     serde_wasm_bindgen::to_value(&result).map_err(|err| JsValue::from_str(&err.to_string()))
 }
