@@ -1,7 +1,16 @@
 "use client";
 
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, ArrowUpRight, CheckCircle2, Compass, Radio, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Compass,
+  Grid3X3,
+  Radio,
+  ScanSearch,
+  ShieldCheck,
+} from "lucide-react";
 import { useRef } from "react";
 import { RaccoonAsciiHero } from "@/components/brand/RaccoonAsciiLogo";
 import { ObsidianCard } from "@/components/layout/ObsidianCard";
@@ -68,7 +77,7 @@ export function OverviewView({
             </h1>
 
             <p className="mx-auto max-w-md text-sm text-zinc-400 sm:text-base lg:mx-0">
-              Offline ciphers, Runes, Morse, Braille, ASL/FSL, and guarded AI grading.
+              Offline ciphers, spectrograms, SSTV radio, logic grids, OSINT forensics, and guarded AI grading.
             </p>
 
             <div className="flex flex-col items-center justify-center gap-3 pt-1 sm:flex-row lg:justify-start">
@@ -161,13 +170,13 @@ export function OverviewView({
           <div className="flex h-full flex-col justify-between gap-5">
             <div>
               <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">
-                02 / Web Audio CW
+                02 / Audio &amp; Radio Signals
               </span>
               <h2 className="mt-1.5 text-xl font-medium tracking-[-0.03em] text-white">
-                Morse Tapper
+                Signals &amp; Spectrograms
               </h2>
               <p className="mt-1 text-sm text-zinc-400">
-                180 ms dot/dash keyer with 650 Hz sine synth.
+                Morse CW keyer, audio spectrograms, SSTV scanlines, frame flashes &amp; DTMF.
               </p>
             </div>
 
@@ -186,23 +195,101 @@ export function OverviewView({
 
             <button
               type="button"
-              onClick={() => onNavigate("morse-tapper")}
+              onClick={() => onNavigate("signal-lab")}
               className="inline-flex min-h-11 w-full items-center justify-between rounded-2xl border border-white/[0.08] bg-[#111111] px-4 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.2] hover:text-white"
             >
               <span className="flex items-center gap-2">
                 <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-                Open Keyer
+                Open Signals Lab
               </span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </ObsidianCard>
 
-        <ObsidianCard className="md:col-span-4" delay={0.14} interactive>
+        <ObsidianCard className="md:col-span-6" delay={0.14} interactive>
+          <div className="flex h-full flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">
+                  03 / Constraint &amp; State Puzzles
+                </span>
+                <h2 className="mt-1.5 text-lg font-medium tracking-[-0.03em] text-white">
+                  Logic &amp; Grid Challenges
+                </h2>
+                <p className="mt-1 text-xs text-zinc-400">
+                  Nonograms, coordinate Sudoku locks, sliding tile fragments &amp; relay state machines.
+                </p>
+              </div>
+              <Grid3X3 className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 font-mono text-[10px]">
+              <div className="rounded-xl border border-white/[0.08] bg-[#111111] px-3 py-2 text-zinc-300">
+                <span className="text-zinc-500">NONOGRAM</span>
+                <p className="mt-0.5 text-white">5×5 &amp; 7×7 SIGILS</p>
+              </div>
+              <div className="rounded-xl border border-white/[0.08] bg-[#111111] px-3 py-2 text-zinc-300">
+                <span className="text-zinc-500">STATE GATE</span>
+                <p className="mt-0.5 text-white">DFA + LOCK DIALS</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigate("logic-lab")}
+              className="inline-flex min-h-11 items-center justify-between rounded-2xl border border-white/[0.08] bg-[#111111] px-4 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.2] hover:text-white"
+            >
+              <span>Open Logic Lab</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </ObsidianCard>
+
+        <ObsidianCard className="md:col-span-6" delay={0.18} interactive>
+          <div className="flex h-full flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">
+                  04 / Digital &amp; Web Sleuthing
+                </span>
+                <h2 className="mt-1.5 text-lg font-medium tracking-[-0.03em] text-white">
+                  OSINT &amp; Forensics Lab
+                </h2>
+                <p className="mt-1 text-xs text-zinc-400">
+                  PNG/JPEG/HTML metadata trails, contrast/LSB diff lab &amp; virtual desktop file hunt.
+                </p>
+              </div>
+              <ScanSearch className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 font-mono text-[10px]">
+              <div className="rounded-xl border border-white/[0.08] bg-[#111111] px-3 py-2 text-zinc-300">
+                <span className="text-zinc-500">FORENSICS</span>
+                <p className="mt-0.5 text-white">EXIF · LSB · DIFF</p>
+              </div>
+              <div className="rounded-xl border border-white/[0.08] bg-[#111111] px-3 py-2 text-zinc-300">
+                <span className="text-zinc-500">VIRTUAL FS</span>
+                <p className="mt-0.5 text-white">LOGS · DIFFS · GREP</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigate("osint-lab")}
+              className="inline-flex min-h-11 items-center justify-between rounded-2xl border border-white/[0.08] bg-[#111111] px-4 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.2] hover:text-white"
+            >
+              <span>Open OSINT Lab</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </ObsidianCard>
+
+        <ObsidianCard className="md:col-span-4" delay={0.22} interactive>
           <div className="flex h-full flex-col justify-between gap-4">
             <div>
               <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">
-                03 / 6-Dot Tactile
+                05 / 6-Dot Tactile
               </span>
               <h2 className="mt-1.5 text-lg font-medium tracking-[-0.03em] text-white">
                 Braille Pad
@@ -237,11 +324,11 @@ export function OverviewView({
           </div>
         </ObsidianCard>
 
-        <ObsidianCard className="md:col-span-4" delay={0.18} interactive>
+        <ObsidianCard className="md:col-span-4" delay={0.26} interactive>
           <div className="flex h-full flex-col justify-between gap-4">
             <div>
               <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">
-                04 / Manual Signs
+                06 / Manual Signs
               </span>
               <h2 className="mt-1.5 text-lg font-medium tracking-[-0.03em] text-white">
                 ASL &amp; FSL
@@ -274,11 +361,11 @@ export function OverviewView({
           </div>
         </ObsidianCard>
 
-        <ObsidianCard className="md:col-span-4" delay={0.22} interactive>
+        <ObsidianCard className="md:col-span-4" delay={0.3} interactive>
           <div className="flex h-full flex-col justify-between gap-4">
             <div>
               <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">
-                05 / Hybrid Grader
+                07 / Hybrid Grader
               </span>
               <h2 className="mt-1.5 text-lg font-medium tracking-[-0.03em] text-white">
                 AI Puzzle Audit

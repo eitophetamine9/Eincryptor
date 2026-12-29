@@ -1,7 +1,14 @@
 import type { AppTab } from "@/types/navigation";
 
 export type WalkthroughCipherFocus = "caesar" | "runic" | "hex";
+export type WalkthroughSignalFocus = "morse" | "spectrogram" | "sstv" | "dtmf";
 export type WalkthroughVisualFocus = "braille" | "fingerspelling";
+export type WalkthroughLogicFocus =
+  | "nonogram"
+  | "sudoku"
+  | "tiles"
+  | "state-machine";
+export type WalkthroughOsintFocus = "metadata" | "visual-diff" | "desktop";
 
 export interface WalkthroughExample {
   readonly label: string;
@@ -12,7 +19,10 @@ export interface WalkthroughStep {
   readonly id: string;
   readonly tab: AppTab;
   readonly cipherFocus?: WalkthroughCipherFocus;
+  readonly signalFocus?: WalkthroughSignalFocus;
   readonly visualFocus?: WalkthroughVisualFocus;
+  readonly logicFocus?: WalkthroughLogicFocus;
+  readonly osintFocus?: WalkthroughOsintFocus;
   readonly badge: string;
   readonly title: string;
   readonly summary: string;
@@ -27,13 +37,13 @@ export const WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     badge: "01 / Workspace",
     title: "Welcome to Eincryptor",
     summary:
-      "Every cipher runs locally inside compiled Rust/WASM for exact offline decoding. Use the top bar to switch modules, toggle Detective Noir BGM, or re-open this tour anytime.",
+      "Every cipher, signal analyzer, logic verifier, and file inspector runs locally in Rust/WASM and client-side DSP. Use the navigation bar to switch labs, toggle Detective Noir BGM, or replay this tour anytime.",
     tips: [
-      "Green WASM READY badge confirms offline decoding is active.",
+      "Green WASM READY badge confirms offline cryptographic & forensic verification is active.",
       "Click the BGM pill or slider icon in the header for detective ambience.",
     ],
     examples: [
-      { label: "Offline Core", sample: "11 Ciphers + Braille + Morse" },
+      { label: "Offline Core", sample: "11 Ciphers + Signals + Logic + OSINT" },
       { label: "AI Grader", sample: "WASM Proof -> Llama 3.3 Fairness" },
     ],
   },
@@ -82,7 +92,6 @@ export const WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
       "Layered ARG puzzles often wrap ciphertext in Base64, numbers, hex, or binary. Use Swap to chain multiple decoding steps in seconds.",
     tips: [
       "Base64 ends with = or ==; Hex uses 0-9 and A-F pairs; Binary uses 8-bit octets.",
-      "A1Z26 maps A=1 through Z=26 separated by hyphens or spaces.",
       "Click Swap after decoding layer one to feed the result straight into the next cipher.",
     ],
     examples: [
@@ -91,63 +100,97 @@ export const WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     ],
   },
   {
-    id: "morse",
-    tab: "morse-tapper",
-    badge: "05 / Web Audio CW",
-    title: "Tactile Morse Tapper",
+    id: "morse-dtmf",
+    tab: "signal-lab",
+    signalFocus: "morse",
+    badge: "05 / CW & Phone Signals",
+    title: "Morse Tapper & DTMF Keyer",
     summary:
-      "Tap the keyer pad or press Spacebar to transmit dots and dashes with live 650 Hz audio synthesis and instant WASM decoding.",
+      "Tap out dots and dashes with live 650 Hz Web Audio CW synthesis, or switch to DTMF Keyer to generate and decode classic phone dual-tone frequencies.",
     tips: [
-      "Hold <= 180 ms for a dot (.), or > 180 ms for a dash (-).",
-      "Pause 650 ms to finish a letter, or tap Word Break (/) between words.",
-      "Tap any glyph on the ITU cheat sheet to hear its tone and append it.",
+      "Morse: hold <= 180 ms for a dot (.), > 180 ms for a dash (-), or tap Spacebar.",
+      "DTMF: paste Hz pairs like 697:1209 770:1336 to decode touch-tone keys in WASM.",
     ],
     examples: [
-      { label: "SOS", sample: "... --- ..." },
-      { label: "Word Gap", sample: "... --- ... / .- .-. --." },
+      { label: "Morse SOS", sample: "... --- ..." },
+      { label: "DTMF 1-5-9", sample: "697:1209 770:1336 852:1477" },
     ],
   },
   {
-    id: "braille",
+    id: "spectrogram-sstv",
+    tab: "signal-lab",
+    signalFocus: "spectrogram",
+    badge: "06 / Spectrograms, SSTV & Frames",
+    title: "Audio Glyphs, Radio & Single-Frame Clues",
+    summary:
+      "Synthesize or inspect hidden spectrogram text inside audio waveforms, step frame-by-frame to catch single-frame flashes & subtitle cues, or tune SSTV radio transmissions.",
+    tips: [
+      "Synthesize any phrase into a downloadable .WAV and watch the letters emerge on the waterfall canvas.",
+      "Scrub to Frame 14 in the 24-frame clue reel or check sub-250 ms subtitle anomalies.",
+    ],
+    examples: [
+      { label: "Spectrogram", sample: "1.2–5.2 kHz additive text harmonics" },
+      { label: "SSTV Radio", sample: "Martin M1 scanlines + Numbers Station" },
+    ],
+  },
+  {
+    id: "visual-codes",
     tab: "visual-codes",
     visualFocus: "braille",
-    badge: "06 / 6-Dot Tactile",
-    title: "Interactive Braille Matrix",
+    badge: "07 / Visual Codes",
+    title: "6-Dot Braille & ASL / FSL Signs",
     summary:
-      "Toggle raised dots 1-6 to resolve Grade 1 Braille characters via Rust bitmask lookup and assemble complete words.",
+      "Toggle raised Braille dots 1–6 via Rust bitmask lookup, or switch to ASL/FSL Fingerspelling (including Filipino Ñ and NG) to spell any phrase visually.",
     tips: [
-      "Left column is Dots 1, 2, 3; right column is Dots 4, 5, 6.",
-      "Tap Append Cell to add each resolved letter to the Braille Word Builder.",
+      "Braille: Dots 1-2-3 sit on the left column and Dots 4-5-6 on the right.",
+      "Fingerspelling: toggle FSL to unlock Ñ and greedy NG digraph handshapes.",
     ],
     examples: [
-      { label: "Dots 1-2-5", sample: "⠓ (0b010011) -> H" },
-      { label: "Word", sample: "⠓⠑⠇⠇⠕ -> HELLO" },
+      { label: "Braille H", sample: "⠓ (0b010011) -> H" },
+      { label: "FSL", sample: "28 manual glyphs including Ñ and NG" },
     ],
   },
   {
-    id: "fingerspelling",
-    tab: "visual-codes",
-    visualFocus: "fingerspelling",
-    badge: "07 / Manual Alphabet",
-    title: "ASL & FSL Fingerspelling",
+    id: "logic-lab",
+    tab: "logic-lab",
+    logicFocus: "nonogram",
+    badge: "08 / Logic & State Grids",
+    title: "Nonograms, Sudoku, Tiles & State Machines",
     summary:
-      "Switch to ASL / FSL Signs inside Visual Codes to compare American Sign Language and Filipino Sign Language handshapes.",
+      "Solve deterministic ARG mini-games verified in Rust/WASM: paint 5×5 & 7×7 Nonograms, extract vault coordinates from Sudoku locks, slide cipher tiles, or trace relay state machines.",
     tips: [
-      "Toggle FSL to unlock native Ñ and the Filipino NG digraph.",
-      "Type any word in the Interactive Word Speller to view its sign sequence.",
+      "Nonogram: tap to shade, tap again or right-click to mark X; satisfied clues turn emerald.",
+      "Sudoku & State Machines output vault lock coordinates and gate tokens upon exact solve.",
     ],
     examples: [
-      { label: "ASL", sample: "26 one-handed letters (A-Z)" },
-      { label: "FSL", sample: "28 glyphs including Ñ and NG" },
+      { label: "Nonogram", sample: "5×5 Keyhole Sigil -> LOCK-492" },
+      { label: "State Gate", sample: "5-state DFA + Sequence Lock dials" },
+    ],
+  },
+  {
+    id: "osint-lab",
+    tab: "osint-lab",
+    osintFocus: "metadata",
+    badge: "09 / Digital & Web Sleuthing",
+    title: "Metadata, Contrast Diff & Virtual Desktop",
+    summary:
+      "Inspect PNG/JPEG/HTML files for hidden chunks, trailing bytes, comments, and zero-width text; reveal dark-on-dark clues via contrast/LSB diff; and hunt logs in a virtual desktop shell.",
+    tips: [
+      "Load Sample Evidence PNG to uncover hidden tEXt chunks and trailing bytes after IEND.",
+      "Boost contrast or switch to Diff Heatmap in Visual Forensics, or run ls -a & grep in Virtual Desktop.",
+    ],
+    examples: [
+      { label: "File Forensics", sample: "PNG chunks + EXIF + Zero-Width Stego" },
+      { label: "Desktop Shell", sample: "ls -a /briefcase · grep · strings" },
     ],
   },
   {
     id: "grader",
     tab: "ai-grader",
-    badge: "08 / Hybrid Grader",
+    badge: "10 / Hybrid Grader",
     title: "Deterministic Proof + AI Fairness",
     summary:
-      "Test your own ARG puzzles before publishing. Stage 1 mathematically proves solvability in Rust/WASM; Stage 2 scores Clue Fairness (0-100) and writes 3 progressive hints.",
+      "Test your own ARG puzzles before publishing. Stage 1 mathematically proves solvability in Rust/WASM; Stage 2 scores Clue Fairness (0–100) and writes 3 progressive hints.",
     tips: [
       "Try presets like Caesar ARG, Runic Tablet, or Prompt Guard Test.",
       "Off-topic or prompt-injection attempts are blocked by the 3-layer crypto guard.",

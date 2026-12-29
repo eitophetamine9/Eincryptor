@@ -78,7 +78,7 @@ export function WalkthroughOverlay({ controller }: WalkthroughOverlayProps) {
       role="dialog"
       aria-modal="false"
       aria-labelledby="walkthrough-step-title"
-      className="fixed right-3 bottom-20 left-3 z-50 mx-auto max-w-md md:right-6 md:bottom-6 md:left-auto md:mx-0 md:w-[410px]"
+      className="fixed right-3 bottom-20 left-3 z-50 mx-auto max-w-md lg:right-6 lg:bottom-6 lg:left-auto lg:mx-0 lg:w-[410px]"
     >
       <div className="relative overflow-hidden rounded-3xl border border-white/[0.14] bg-[#0a0a0a]/96 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.95)] backdrop-blur-2xl">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
@@ -153,9 +153,9 @@ export function WalkthroughOverlay({ controller }: WalkthroughOverlayProps) {
           </motion.div>
         </AnimatePresence>
 
-        <div className="mt-4 flex flex-col gap-3 border-t border-white/[0.06] pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-2.5 border-t border-white/[0.06] pt-3">
           <nav
-            className="flex items-center justify-center gap-0.5 sm:justify-start"
+            className="flex items-center justify-center gap-0.5"
             aria-label="Walkthrough steps"
           >
             {WALKTHROUGH_STEPS.map((item, idx) => (
@@ -165,7 +165,7 @@ export function WalkthroughOverlay({ controller }: WalkthroughOverlayProps) {
                 aria-current={idx === stepIndex ? "step" : undefined}
                 aria-label={`Go to step ${idx + 1}: ${item.title}`}
                 onClick={() => goTo(idx)}
-                className="flex min-h-11 min-w-6 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-white"
+                className="flex min-h-11 min-w-5 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-white"
               >
                 <span
                   className={[
@@ -177,7 +177,7 @@ export function WalkthroughOverlay({ controller }: WalkthroughOverlayProps) {
             ))}
           </nav>
 
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={prev}

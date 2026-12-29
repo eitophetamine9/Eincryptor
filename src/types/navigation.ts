@@ -1,8 +1,10 @@
 export type AppTab =
   | "overview"
   | "cipher-lab"
-  | "morse-tapper"
+  | "signal-lab"
   | "visual-codes"
+  | "logic-lab"
+  | "osint-lab"
   | "ai-grader";
 
 export interface NavItem {
@@ -14,7 +16,9 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { id: "overview", label: "Overview", shortLabel: "Home" },
   { id: "cipher-lab", label: "Cipher Lab", shortLabel: "Ciphers" },
-  { id: "morse-tapper", label: "Morse Tapper", shortLabel: "Morse" },
+  { id: "signal-lab", label: "Signals", shortLabel: "Signals" },
   { id: "visual-codes", label: "Visual Codes", shortLabel: "Visual" },
+  { id: "logic-lab", label: "Logic Lab", shortLabel: "Logic" },
+  { id: "osint-lab", label: "OSINT Lab", shortLabel: "OSINT" },
   { id: "ai-grader", label: "AI Grader", shortLabel: "Grader" },
 ];

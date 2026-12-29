@@ -35,16 +35,28 @@ Instead of asking an AI to guess cipher letters (which AIs frequently get wrong)
 ## What You Can Do
 
 - **Cipher Lab (11 Deterministic Codecs)** — Encode or decode classic ARG ciphers locally: **Caesar** (shifts 1–25 + one-click "All 25 Shifts" sweep), **Elder Futhark Runic** (with a 24-rune keypad), **Vigenère** (custom keyword), **Atbash**, **Base64**, **A1Z26**, **Morse Code**, **Hexadecimal**, **8-Bit Binary**, **Rail Fence** (2–10 rails), and **ROT47**.
-- **Morse Tapper** — Tap out dots and dashes with your finger, mouse, or spacebar (short tap = dot, long press = dash). Hear real radio-style audio tones, play back sequences, or learn from the interactive A–Z / 0–9 cheat sheet.
+- **Signals Lab (Morse, Spectrograms, SSTV, Frames & DTMF)** —
+  - **Morse CW Keyer**: Tap out dots and dashes with touch, mouse, or spacebar (`<= 180 ms` dot, `> 180 ms` dash) with 650 Hz sine audio and an interactive A–Z / 0–9 cheat sheet.
+  - **Spectrogram & Audio Glyph Studio**: Synthesize secret phrases into downloadable `.WAV` audio whose frequencies spell hidden letters on a live Radix-2 FFT waterfall canvas, upload `.wav`/`.mp3`/`.ogg` clips for inspection, or scrub a 24-frame reel & `.vtt`/`.srt` subtitles for single-frame flashes.
+  - **SSTV & Numbers Station Radio**: Progressive Martin M1 scanline receiver with Caesar shift, RF noise controls, cancellable Web Audio chirp preview, and shortwave broadcast presets.
+  - **DTMF Phone Keyer**: Tactile 4×4 ITU-T Q.23 dual-tone keypad and frequency-pair decoder powered by Rust/WASM.
 - **Visual Codes** —
   - **6-Dot Braille Pad**: Tap raised dots to see which letter they form and build whole Braille words.
   - **ASL & FSL Fingerspelling**: Switch between **American Sign Language (ASL)** and **Filipino Sign Language (FSL, including `Ñ` and `NG`)**, inspect hand-position diagrams, and type any word to spell it visually.
+- **Logic Lab (Grids, Tiles & State Machines)** —
+  - **Nonogram Grids (`5×5` & `7×7`)** and **Coordinate Sudoku Locks (`4×4` & `6×6`)** verified in Rust/WASM that reveal vault PINs and coordinates on solve.
+  - **Sliding Tile Puzzles (`3×3`)** with live Rust/WASM solvability/inversion parity checks, plus **6-Shard Fragment Swap** puzzles.
+  - **Multi-Step State Machine Gates & Sequence Locks** with an interactive 5-state DFA diagram, transition trace, and coordinate dials.
+- **OSINT & Forensics Lab (Digital & Web Sleuthing)** —
+  - **Metadata & History Trails**: Drop any PNG, JPEG, HTML, or text file (or load built-in ARG evidence) to inspect PNG chunks & trailing bytes after `IEND`, JPEG EXIF/COM strings, HTML comments, edit-history diffs, and hidden zero-width Unicode watermarks in Rust/WASM.
+  - **Visual Contrast, Channel & Diff Lab**: Adjust brightness, contrast, invert, and R/G/B/Alpha/LSB bit-planes to reveal dark-on-dark clues, or compare "Official vs Leaked" assets with a pixel-diff heatmap.
+  - **Virtual Desktop / Shared-File Hunt**: Explore mock folders (`/briefcase`, `/logs`, `/archives`, `/drafts`, hidden dotfiles) using an interactive forensic shell (`ls`, `cat`, `grep`, `strings`, `find`, `cd`) and verify discovered key phrases.
 - **AI Puzzle Grader** — Paste a puzzle you wrote along with its expected answer:
   1. First, the local Rust engine mathematically checks whether your cipher actually decodes to your answer.
   2. Next, a cryptography-focused AI reviewer (**Llama 3.3 70B via Groq**) grades how fair your clues are (0–100), rates the difficulty, and writes **3 progressive hints** you can reveal one by one.
-- **Interactive Walkthrough Tour** — Opens automatically on your first visit (and is always reachable via **Tour** in the header or home screen) for a live 8-step guided walkthrough that switches tabs and demonstrates every cipher family, Morse tapping, Braille, ASL/FSL, and the AI Grader.
+- **Interactive Walkthrough Tour** — Opens automatically on your first visit (and is always reachable via **Tour** in the header or home screen) for a live 10-step guided walkthrough that switches tabs and demonstrates every cipher family, Signals, Braille, ASL/FSL, Logic Grids, OSINT Forensics, and the AI Grader.
 - **Detective Noir Ambience** — Toggle optional smoky detective-noir background music right from the top bar with an adjustable volume slider (`0%–100%`) that remembers your preferred level.
-- **Works Offline** — Install Eincryptor to your home screen; Cipher Lab, Morse Tapper, Braille, and ASL/FSL continue working offline.
+- **Works Offline** — Install Eincryptor to your home screen; Cipher Lab, Signals Lab, Visual Codes, Logic Lab, and OSINT Forensics continue working offline.
 
 ## Quick Start
 
@@ -82,7 +94,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-> **No Groq key yet?** Everything else—all 11 Cipher Lab codecs, Morse Tapper, 6-Dot Braille, ASL/FSL Fingerspelling, Detective BGM, and Stage 1 deterministic puzzle verification—still works out of the box.
+> **No Groq key yet?** Everything else—all 11 Cipher Lab codecs, Signals Lab (Morse, Spectrograms, SSTV, Frames & DTMF), 6-Dot Braille, ASL/FSL Fingerspelling, Logic Lab, OSINT Forensics, Detective BGM, and Stage 1 deterministic puzzle verification—still works out of the box.
 
 ## Everyday Commands
 
