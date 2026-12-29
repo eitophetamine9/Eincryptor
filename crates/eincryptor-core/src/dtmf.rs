@@ -9,12 +9,20 @@ const KEYPAD: [[char; 4]; 4] = [
     ['*', '0', '#', 'D'],
 ];
 const TOLERANCE_HZ: f64 = 25.0;
+const MAX_PAIRS_BYTES: usize = 64 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DtmfTone {
     pub symbol: String,
     pub low_hz: u16,
     pub high_hz: u16,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Token<'a> {
+    Atom(&'a str),
+    Joiner(char),
+    Comma,
 }
 
 pub fn dtmf_frequencies(symbol: &str) -> Result<DtmfTone, String> {
@@ -61,66 +69,115 @@ fn match_band(freq: f64, bands: &[u16; 4]) -> Option<usize> {
     best.map(|(idx, _)| idx)
 }
 
-fn parse_pair(token: &str) -> Result<(f64, f64), String> {
-    let sep = if token.contains(':') {
-        ':'
-    } else if token.contains('+') {
-        '+'
-    } else {
-        return Err(format!(
-            "Invalid DTMF pair '{token}': expected low:high or low+high"
-        ));
-    };
+fn tokenize_pairs(input: &str) -> Vec<Token<'_>> {
+    let mut tokens = Vec::new();
+    let bytes = input.as_bytes();
+    let mut i = 0usize;
 
-    let mut parts = token.split(sep);
-    let Some(low_str) = parts.next() else {
-        return Err(format!("Missing low frequency in '{token}'"));
-    };
-    let Some(high_str) = parts.next() else {
-        return Err(format!("Missing high frequency in '{token}'"));
-    };
-    if parts.next().is_some() {
-        return Err(format!(
-            "Too many separators in DTMF pair '{token}'"
-        ));
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b.is_ascii_whitespace() {
+            i += 1;
+            continue;
+        }
+        if b == b',' {
+            tokens.push(Token::Comma);
+            i += 1;
+            continue;
+        }
+        if b == b':' || b == b'+' {
+            tokens.push(Token::Joiner(b as char));
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < bytes.len()
+            && !bytes[i].is_ascii_whitespace()
+            && bytes[i] != b','
+            && bytes[i] != b':'
+            && bytes[i] != b'+'
+        {
+            i += 1;
+        }
+        tokens.push(Token::Atom(&input[start..i]));
     }
 
-    let low = low_str
-        .trim()
-        .parse::<f64>()
-        .map_err(|_| format!("Invalid low frequency '{low_str}' in '{token}'"))?;
-    let high = high_str
-        .trim()
-        .parse::<f64>()
-        .map_err(|_| format!("Invalid high frequency '{high_str}' in '{token}'"))?;
+    tokens
+}
 
-    Ok((low, high))
+fn parse_unsigned_freq(raw: &str, label: &str) -> Result<f64, String> {
+    if raw.is_empty()
+        || raw.starts_with('+')
+        || raw.starts_with('-')
+        || !raw.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+    {
+        return Err(format!("Invalid {label} frequency '{raw}'"));
+    }
+    let value = raw
+        .parse::<f64>()
+        .map_err(|_| format!("Invalid {label} frequency '{raw}'"))?;
+    if !value.is_finite() || value <= 0.0 {
+        return Err(format!("Invalid {label} frequency '{raw}'"));
+    }
+    Ok(value)
 }
 
 pub fn dtmf_decode_pairs(pairs_csv: &str) -> Result<String, String> {
-    let tokens: Vec<&str> = pairs_csv
-        .split(|ch: char| ch == ',' || ch.is_whitespace())
-        .filter(|tok| !tok.is_empty())
-        .collect();
-
-    if tokens.is_empty() {
-        return Err("DTMF frequency pair list must not be empty".to_string());
+    if pairs_csv.len() > MAX_PAIRS_BYTES {
+        return Err(format!(
+            "DTMF pair payload exceeds maximum length of {MAX_PAIRS_BYTES} bytes"
+        ));
     }
 
-    let mut decoded = String::with_capacity(tokens.len());
-    for token in tokens {
-        let (low, high) = parse_pair(token)?;
+    let tokens = tokenize_pairs(pairs_csv);
+    let mut idx = 0usize;
+    let mut decoded = String::new();
+
+    while idx < tokens.len() {
+        if tokens[idx] == Token::Comma {
+            idx += 1;
+            continue;
+        }
+
+        let Token::Atom(low_str) = tokens[idx] else {
+            return Err("Expected low frequency at start of DTMF pair".to_string());
+        };
+        if idx + 2 >= tokens.len() {
+            return Err(format!(
+                "Incomplete DTMF pair near '{low_str}': expected low:high or low+high"
+            ));
+        }
+        let Token::Joiner(_) = tokens[idx + 1] else {
+            return Err(format!(
+                "Expected ':' or '+' separator after '{low_str}'"
+            ));
+        };
+        let Token::Atom(high_str) = tokens[idx + 2] else {
+            return Err(format!(
+                "Expected high frequency after separator for '{low_str}'"
+            ));
+        };
+
+        let low = parse_unsigned_freq(low_str, "low")?;
+        let high = parse_unsigned_freq(high_str, "high")?;
+
         let Some(row_idx) = match_band(low, &LOW_FREQS) else {
             return Err(format!(
-                "Low frequency {low} Hz in '{token}' does not match any ITU-T Q.23 row within +-25 Hz"
+                "Low frequency {low} Hz in '{low_str}:{high_str}' does not match any ITU-T Q.23 row within +-25 Hz"
             ));
         };
         let Some(col_idx) = match_band(high, &HIGH_FREQS) else {
             return Err(format!(
-                "High frequency {high} Hz in '{token}' does not match any ITU-T Q.23 column within +-25 Hz"
+                "High frequency {high} Hz in '{low_str}:{high_str}' does not match any ITU-T Q.23 column within +-25 Hz"
             ));
         };
+
         decoded.push(KEYPAD[row_idx][col_idx]);
+        idx += 3;
+    }
+
+    if decoded.is_empty() {
+        return Err("DTMF frequency pair list must not be empty".to_string());
     }
 
     Ok(decoded)
@@ -164,15 +221,26 @@ mod tests {
     }
 
     #[test]
-    fn decodes_frequency_pairs_with_tolerance_and_rejects_out_of_range() {
+    fn decodes_frequency_pairs_with_spaces_and_tolerance_and_rejects_unary_signs() {
         let decoded = dtmf_decode_pairs("697:1209, 770+1336 852:1477,941+1336").unwrap();
         assert_eq!(decoded, "1590");
+
+        let spaced = dtmf_decode_pairs("697 + 1209, 770 + 1336").unwrap();
+        assert_eq!(spaced, "15");
+
+        let spaced_colon = dtmf_decode_pairs("697 : 1209   941 : 1633").unwrap();
+        assert_eq!(spaced_colon, "1D");
 
         let drifted = dtmf_decode_pairs("722:1184 916+1658").unwrap();
         assert_eq!(drifted, "1D");
 
         assert!(dtmf_decode_pairs("").is_err());
+        assert!(dtmf_decode_pairs(" , , ").is_err());
         assert!(dtmf_decode_pairs("697-1209").is_err());
+        assert!(dtmf_decode_pairs("697:+1209").is_err());
+        assert!(dtmf_decode_pairs("+697:1209").is_err());
+        assert!(dtmf_decode_pairs("-697:1209").is_err());
+        assert!(dtmf_decode_pairs("697:-1209").is_err());
         assert!(dtmf_decode_pairs("723:1209").is_err());
         assert!(dtmf_decode_pairs("697:1183").is_err());
         assert!(dtmf_decode_pairs("1209:697").is_err());

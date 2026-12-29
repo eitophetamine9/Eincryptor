@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 const MAX_NONOGRAM_DIM: usize = 15;
 const MAX_FSM_INPUTS: usize = 64;
 const MAX_FSM_TRANSITIONS: usize = 256;
+const MAX_JSON_BYTES: usize = 64 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NonogramCheck {
@@ -50,6 +51,15 @@ pub struct StateMachineResult {
     pub halted_at: Option<usize>,
 }
 
+fn check_json_byte_limit(payload: &str, label: &str) -> Result<(), String> {
+    if payload.len() > MAX_JSON_BYTES {
+        return Err(format!(
+            "{label} JSON payload exceeds maximum size of {MAX_JSON_BYTES} bytes"
+        ));
+    }
+    Ok(())
+}
+
 fn compute_runs<I: IntoIterator<Item = u8>>(line: I) -> Vec<usize> {
     let mut runs = Vec::new();
     let mut current = 0usize;
@@ -68,11 +78,21 @@ fn compute_runs<I: IntoIterator<Item = u8>>(line: I) -> Vec<usize> {
 }
 
 fn normalize_nonogram_clue(clue: &[usize]) -> Result<Vec<usize>, String> {
+    if clue.len() > MAX_NONOGRAM_DIM {
+        return Err(format!(
+            "Nonogram clue sequence exceeds maximum length of {MAX_NONOGRAM_DIM}"
+        ));
+    }
     if clue == [0] {
         return Ok(Vec::new());
     }
     if clue.contains(&0) {
         return Err("Nonogram clue cannot contain zero alongside positive runs".to_string());
+    }
+    if clue.iter().any(|&run| run > MAX_NONOGRAM_DIM) {
+        return Err(format!(
+            "Nonogram clue value exceeds maximum dimension {MAX_NONOGRAM_DIM}"
+        ));
     }
     Ok(clue.to_vec())
 }
@@ -82,8 +102,12 @@ pub fn verify_nonogram(
     row_clues_json: &str,
     col_clues_json: &str,
 ) -> Result<NonogramCheck, String> {
-    let grid: Vec<Vec<u8>> =
-        serde_json::from_str(grid_json).map_err(|err| format!("Invalid nonogram grid JSON: {err}"))?;
+    check_json_byte_limit(grid_json, "Nonogram grid")?;
+    check_json_byte_limit(row_clues_json, "Nonogram row clues")?;
+    check_json_byte_limit(col_clues_json, "Nonogram column clues")?;
+
+    let grid: Vec<Vec<u8>> = serde_json::from_str(grid_json)
+        .map_err(|err| format!("Invalid nonogram grid JSON: {err}"))?;
     let row_clues: Vec<Vec<usize>> = serde_json::from_str(row_clues_json)
         .map_err(|err| format!("Invalid nonogram row clues JSON: {err}"))?;
     let col_clues: Vec<Vec<usize>> = serde_json::from_str(col_clues_json)
@@ -158,13 +182,14 @@ pub fn verify_sudoku(grid_json: &str, box_rows: u8, box_cols: u8) -> Result<Sudo
             "Unsupported Sudoku box dimensions {box_rows}x{box_cols} (supported: 2x2, 2x3, 3x3)"
         ));
     }
+    check_json_byte_limit(grid_json, "Sudoku grid")?;
 
     let br = usize::from(box_rows);
     let bc = usize::from(box_cols);
     let size = br * bc;
 
-    let grid: Vec<Vec<u8>> =
-        serde_json::from_str(grid_json).map_err(|err| format!("Invalid Sudoku grid JSON: {err}"))?;
+    let grid: Vec<Vec<u8>> = serde_json::from_str(grid_json)
+        .map_err(|err| format!("Invalid Sudoku grid JSON: {err}"))?;
 
     if grid.len() != size {
         return Err(format!(
@@ -270,6 +295,7 @@ pub fn check_sliding_puzzle(tiles_json: &str, size: u8) -> Result<SlidingCheck, 
             "Sliding puzzle size must be between 2 and 5 (got {size})"
         ));
     }
+    check_json_byte_limit(tiles_json, "Sliding puzzle tiles")?;
 
     let width = usize::from(size);
     let total = width * width;
@@ -347,6 +373,8 @@ pub fn evaluate_state_machine(
     if accept.trim().is_empty() {
         return Err("State machine accept state must not be empty".to_string());
     }
+    check_json_byte_limit(transitions_json, "State machine transitions")?;
+    check_json_byte_limit(inputs_json, "State machine inputs")?;
 
     let transitions: Vec<StateTransition> = serde_json::from_str(transitions_json)
         .map_err(|err| format!("Invalid transitions JSON: {err}"))?;
@@ -370,7 +398,10 @@ pub fn evaluate_state_machine(
             || transition.symbol.is_empty()
             || transition.to.trim().is_empty()
         {
-            return Err("State machine transitions must have non-empty from, symbol, and to fields".to_string());
+            return Err(
+                "State machine transitions must have non-empty from, symbol, and to fields"
+                    .to_string(),
+            );
         }
         let key = (transition.from, transition.symbol);
         if table.contains_key(&key) {
@@ -429,6 +460,14 @@ mod tests {
 
         assert!(verify_nonogram("[[2]]", "[[1]]", "[[1]]").is_err());
         assert!(verify_nonogram("[[1],[1,0]]", "[[1],[1]]", "[[1]]").is_err());
+        assert!(verify_nonogram("[[1]]", "[[0,1]]", "[[1]]").is_err());
+
+        let grid_16 = serde_json::to_string(&vec![vec![0u8; 16]; 16]).unwrap();
+        let clues_16 = serde_json::to_string(&vec![Vec::<usize>::new(); 16]).unwrap();
+        assert!(verify_nonogram(&grid_16, &clues_16, &clues_16).is_err());
+
+        let oversized_json = " ".repeat(MAX_JSON_BYTES + 1);
+        assert!(verify_nonogram(&oversized_json, "[[1]]", "[[1]]").is_err());
     }
 
     #[test]
@@ -516,5 +555,19 @@ mod tests {
 
         let too_many = serde_json::to_string(&vec!["A"; 65]).unwrap();
         assert!(evaluate_state_machine(transitions, "LOCKED", "UNLOCKED", &too_many).is_err());
+
+        let too_many_transitions: Vec<StateTransition> = (0..257)
+            .map(|i| StateTransition {
+                from: format!("S{i}"),
+                symbol: "a".to_string(),
+                to: "S0".to_string(),
+            })
+            .collect();
+        let too_many_transitions_json = serde_json::to_string(&too_many_transitions).unwrap();
+        assert!(
+            evaluate_state_machine(&too_many_transitions_json, "S0", "S0", "[]").is_err()
+        );
+        assert!(evaluate_state_machine(transitions, " ", "UNLOCKED", "[]").is_err());
+        assert!(evaluate_state_machine(transitions, "LOCKED", "", "[]").is_err());
     }
 }

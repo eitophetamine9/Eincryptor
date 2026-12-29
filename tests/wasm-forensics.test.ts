@@ -504,5 +504,144 @@ describe("eincryptor-core WASM forensics and logic puzzles", () => {
     expect(
       engine.evaluateStateMachine(transitions, "S0", "S2", overLimitInputs).ok
     ).toBe(false);
+
+    const overLimitTransitions = Array.from({ length: 257 }, (_, idx) => ({
+      from: `S${idx}`,
+      symbol: "0",
+      to: "S0",
+    }));
+    expect(
+      engine.evaluateStateMachine(overLimitTransitions, "S0", "S0", []).ok
+    ).toBe(false);
+    expect(engine.evaluateStateMachine(transitions, "", "S2", []).ok).toBe(
+      false
+    );
+    expect(engine.evaluateStateMachine(transitions, "S0", "   ", []).ok).toBe(
+      false
+    );
+  });
+
+  it("handles adversarial PNG, JPEG, HTML, DTMF, and Nonogram edge cases safely", () => {
+    const pngSignature = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
+
+    const overflowPng = concatBytes([
+      pngSignature,
+      u32Be(0xffffffff),
+      asciiBytes("tEXt"),
+      new Uint8Array(4),
+    ]);
+    const overflowRes = engine.inspectFileMetadata(overflowPng);
+    expect(overflowRes.ok).toBe(true);
+    if (overflowRes.ok) {
+      expect(overflowRes.value.warnings.length).toBeGreaterThan(0);
+    }
+
+    const truncatedPng = concatBytes([
+      pngSignature,
+      new Uint8Array([0x00, 0x00, 0x00, 0x08, 0x49]),
+    ]);
+    const truncRes = engine.inspectFileMetadata(truncatedPng);
+    expect(truncRes.ok).toBe(true);
+    if (truncRes.ok) {
+      expect(
+        truncRes.value.warnings.some((warning) =>
+          warning.includes("Truncated PNG chunk header")
+        )
+      ).toBe(true);
+    }
+
+    const idatChunk = buildPngChunk("IDAT", new Uint8Array(0));
+    const floodParts: Uint8Array[] = [pngSignature];
+    for (let i = 0; i < 4200; i += 1) {
+      floodParts.push(idatChunk);
+    }
+    floodParts.push(buildPngChunk("IEND", new Uint8Array(0)));
+    const floodPngRes = engine.inspectFileMetadata(concatBytes(floodParts));
+    expect(floodPngRes.ok).toBe(true);
+    if (floodPngRes.ok) {
+      expect(floodPngRes.value.chunks.length).toBe(4096);
+      expect(floodPngRes.value.warnings.length).toBeLessThanOrEqual(64);
+      const chunkTruncWarnings = floodPngRes.value.warnings.filter((warning) =>
+        warning.includes("Chunk listing truncated")
+      );
+      expect(chunkTruncWarnings.length).toBe(1);
+    }
+
+    const badLenJpeg = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xfe, 0x00, 0x01, 0xff, 0xd9,
+    ]);
+    const badJpegRes = engine.inspectFileMetadata(badLenJpeg);
+    expect(badJpegRes.ok).toBe(true);
+    if (badJpegRes.ok) {
+      expect(
+        badJpegRes.value.warnings.some((warning) =>
+          warning.includes("Invalid JPEG segment length")
+        )
+      ).toBe(true);
+    }
+
+    const jpegComParts: Uint8Array[] = [new Uint8Array([0xff, 0xd8])];
+    for (let i = 0; i < 300; i += 1) {
+      const payload = asciiBytes(`COM_${i}`);
+      jpegComParts.push(
+        new Uint8Array([0xff, 0xfe]),
+        u16Be(payload.length + 2),
+        payload
+      );
+    }
+    jpegComParts.push(new Uint8Array([0xff, 0xd9]));
+    const jpegFloodRes = engine.inspectFileMetadata(concatBytes(jpegComParts));
+    expect(jpegFloodRes.ok).toBe(true);
+    if (jpegFloodRes.ok) {
+      expect(jpegFloodRes.value.entries.length).toBe(256);
+      expect(jpegFloodRes.value.warnings.length).toBeLessThanOrEqual(64);
+      const entryTruncWarnings = jpegFloodRes.value.warnings.filter((warning) =>
+        warning.includes("Metadata entries truncated")
+      );
+      expect(entryTruncWarnings.length).toBe(1);
+    }
+
+    const utf8Html =
+      '<!doctype html><html><head><meta name="clé" content="秘密 ᚱᚢᚾᛖ"></head><body><!-- 🦊 café secret --></body></html>';
+    const utf8Res = engine.inspectFileMetadata(asciiBytes(utf8Html));
+    expect(utf8Res.ok).toBe(true);
+    if (utf8Res.ok) {
+      expect(utf8Res.value.format).toBe("html");
+      expect(
+        utf8Res.value.entries.some(
+          (entry) =>
+            entry.source === "html-meta" &&
+            entry.key === "clé" &&
+            entry.value === "秘密 ᚱᚢᚾᛖ"
+        )
+      ).toBe(true);
+      expect(
+        utf8Res.value.entries.some(
+          (entry) =>
+            entry.source === "html-comment" &&
+            entry.value === "🦊 café secret"
+        )
+      ).toBe(true);
+    }
+
+    const oversizedBuffer = new Uint8Array(16 * 1024 * 1024 + 1);
+    expect(engine.inspectFileMetadata(oversizedBuffer).ok).toBe(false);
+
+    const grid16 = Array.from({ length: 16 }, () =>
+      Array.from({ length: 16 }, () => 0)
+    );
+    const clues16: number[][] = Array.from({ length: 16 }, () => []);
+    expect(engine.verifyNonogram(grid16, clues16, clues16).ok).toBe(false);
+    expect(engine.verifyNonogram([[1]], [[0, 1]], [[1]]).ok).toBe(false);
+
+    expect(engine.dtmfDecodePairs("697 + 1209, 770 + 1336")).toEqual({
+      ok: true,
+      value: "15",
+    });
+    expect(engine.dtmfDecodePairs("697:+1209").ok).toBe(false);
+    expect(engine.dtmfDecodePairs("+697:1209").ok).toBe(false);
+    expect(engine.dtmfDecodePairs("-697:1209").ok).toBe(false);
   });
 });
