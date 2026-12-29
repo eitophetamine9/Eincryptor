@@ -46,7 +46,7 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 
 | Path | Responsibility |
 | --- | --- |
-| `crates/eincryptor-core/` | Rust cryptographic core crate (`cdylib` + `rlib`) exporting 22 WASM functions via `wasm-bindgen` |
+| `crates/eincryptor-core/` | Rust cryptographic, forensics & logic crate (`cdylib` + `rlib`) exporting 31 WASM functions via `wasm-bindgen` |
 | `scripts/build-wasm.mjs` | Runs `wasm-pack build --target web --release`, strips generated `.gitignore`, copies `.wasm` to `public/wasm/` |
 | `src/wasm/` | Generated JS/TS bindings (`eincryptor_core.js`, `eincryptor_core.d.ts`) and release `.wasm` binary |
 | `src/lib/wasm-shared.ts` | Boundary-validated `EincryptorEngine` facade with `WasmResult<T>` discriminated union and Zod output parsing |
@@ -56,6 +56,8 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 | `cloudflare.config.ts` | Typed `cf/config` Cloudflare Worker definition (`eincryptor`, `nodejs_compat`, logs + traces observability, static asset routing) |
 | `vite.config.ts` | Vite 8 + `vinext` + `@cloudflare/vite-plugin` production Workers bundler config aliasing `@/lib/wasm-server` to `wasm-server-worker.ts` |
 | `src/lib/morse-audio.ts` | Web Audio API sine-wave CW synthesizer and cancellable ITU playback queue |
+| `src/lib/signal-dsp.ts` | Client-side Radix-2 FFT spectrogram engine, 5×7 additive Text-to-Spectrogram WAV synth, 120×80 Martin M1 SSTV generator, 24-frame & `.vtt`/`.srt` cue parser, and Web Audio DTMF synth |
+| `src/lib/image-forensics.ts` | RGBA brightness/contrast/invert/channel/LSB bit-plane filters, pixel-diff heatmap engine, CRC-32 PNG evidence builder, and Official-vs-Leaked asset renderer |
 | `src/lib/bgm-prefs.ts` | Volume clamping (`0..1`, default `0.35`) and safe `localStorage` persistence (`eincryptor-bgm-volume`) |
 | `src/lib/prompt-guard.ts` | Unicode NFKC normalization, control/format char stripping, XML delimiter escaping, hardened system messages, JSON output validator |
 | `src/lib/rate-limit.ts` | Bounded-memory fixed-window per-client rate limiter with expired-first then LRU eviction |
@@ -63,12 +65,12 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 | `src/app/api/grade/route.ts` | `POST /api/grade` Node.js route handler orchestrating Stage 1 WASM + Stage 2 Groq |
 | `src/components/brand/` | `RaccoonBrandMark` (`16`/`32`/`64`/`512` PNG/SVG), `RaccoonAsciiHero`, and `RaccoonNavMonogram` (`RaccoonAsciiLogo.tsx`) |
 | `src/components/layout/` | `NavigationShell`, `BinaryPulseBackdrop`, `BgmController`, `WalkthroughOverlay`, and `ObsidianCard` |
-| `src/components/views/` | `OverviewView`, `CipherLabView`, `MorseTapperView`, `VisualCodesView`, `PuzzleGraderView` |
-| `src/data/` | Static reference tables (`fingerspelling.ts`, `morse-reference.ts`, `runes.ts`, `walkthrough.ts`) |
+| `src/components/views/` | `OverviewView`, `CipherLabView`, `SignalLabView`, `MorseTapperView`, `VisualCodesView`, `LogicLabView`, `OsintLabView`, `PuzzleGraderView` |
+| `src/data/` | Static reference tables and curated ARG presets (`fingerspelling.ts`, `morse-reference.ts`, `runes.ts`, `logic-puzzles.ts`, `osint-cases.ts`, `walkthrough.ts`) |
 | `src/hooks/` | `useWasmEngine`, `usePwaStatus`, `useDetectiveBgm`, and `useWalkthrough` |
-| `src/types/` | Zod runtime schemas, inferred domain types (`cipher.ts`, `grader.ts`, `navigation.ts`), and `*.wasm` module declaration (`wasm.d.ts`) |
+| `src/types/` | Zod runtime schemas, inferred domain types (`cipher.ts`, `forensics.ts`, `grader.ts`, `navigation.ts`), and `*.wasm` module declaration (`wasm.d.ts`) |
 | `public/` | `manifest.json`, `sw.js`, `favicon.ico`, `icons/`, `audio/detective-noir.mp3`, `wasm/eincryptor_core_bg.wasm` |
-| `tests/` | Vitest suites (`wasm.test.ts`, `fingerspelling.test.ts`, `morse-audio.test.ts`, `bgm.test.ts`, `grade-api.test.ts`, `pwa.test.ts`, `walkthrough.test.ts`) |
+| `tests/` | Vitest suites (`wasm.test.ts`, `wasm-forensics.test.ts`, `signal-dsp.test.ts`, `logic-puzzles.test.ts`, `osint-forensics.test.ts`, `fingerspelling.test.ts`, `morse-audio.test.ts`, `bgm.test.ts`, `grade-api.test.ts`, `pwa.test.ts`, `walkthrough.test.ts`) |
 
 ---
 
@@ -106,6 +108,15 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 | `rail_fence_decode` | `(input: &str, rails: u8) -> Result<String, JsValue>` | Reconstructs zig-zag rail lengths and reads original Unicode character order (`2..=10` rails). |
 | `rot47_transform` | `(input: &str) -> String` | Symmetric involution rotating printable ASCII `33..=126` (`'!'..='~'`) by 47. |
 | `verify_puzzle_solvability` | `(prompt: &str, cipher: &str, answer: &str) -> Result<JsValue, JsValue>` | Serializes `SolvabilityResult` via `serde-wasm-bindgen`. |
+| `zero_width_encode` | `(cover: &str, secret: &str) -> Result<String, JsValue>` | Embeds UTF-8 `secret` (`1..=256` bytes) as `U+200B`/`U+200C` bits framed by `U+200D` inside `cover`. |
+| `zero_width_decode` | `(text: &str) -> Result<String, JsValue>` | Extracts framed (or unframed) zero-width bitstreams and decodes valid UTF-8. |
+| `inspect_file_metadata` | `(bytes: &[u8]) -> Result<JsValue, JsValue>` | Bounded PNG (`IHDR`, `tEXt`, `iTXt`, `tIME`, post-`IEND` trailing bytes), JPEG (`SOF`, `COM`, `APP1`, post-`EOI`), and HTML/text (`<!-- comments -->`, `<meta>`, zero-width) forensic inspector (`MAX_CHUNKS=4096`, `MAX_ENTRIES=256`, `MAX_WARNINGS=64`). |
+| `dtmf_frequencies` | `(symbol: &str) -> Result<JsValue, JsValue>` | Maps `0-9`, `*`, `#`, `A-D` to ITU-T Q.23 `{ symbol, low_hz, high_hz }`. |
+| `dtmf_decode_pairs` | `(pairs_csv: &str) -> Result<String, JsValue>` | Tokenizes `low:high` / `low+high` pairs (with `±25 Hz` tolerance, rejecting unary signs) into DTMF symbols. |
+| `verify_nonogram` | `(grid_json, row_clues_json, col_clues_json) -> Result<JsValue, JsValue>` | Verifies `1..=15` rectangular Nonogram grids against row/column run-length clues (`MAX_JSON_BYTES=64 KB`). |
+| `verify_sudoku` | `(grid_json: &str, box_rows: u8, box_cols: u8) -> Result<JsValue, JsValue>` | Validates `4×4` (`2×2`), `6×6` (`2×3`), and `9×9` (`3×3`) Sudoku constraints and reports exact conflict coordinates. |
+| `check_sliding_puzzle` | `(tiles_json: &str, size: u8) -> Result<JsValue, JsValue>` | Computes inversion count, blank row from bottom, odd/even width solvability parity, and solved status (`size` `2..=5`). |
+| `evaluate_state_machine` | `(transitions_json, start, accept, inputs_json) -> Result<JsValue, JsValue>` | Steps a deterministic FSM (`<= 256` transitions, `<= 64` inputs) returning `{ accepted, final_state, trace, halted_at }`. |
 
 ### 3.3 Solvability Engine (`crates/eincryptor-core/src/solvability.rs`)
 1. **Candidate Extraction**: Extracts candidate ciphertexts from `prompt`: full trimmed prompt, each line, substrings after every `:` delimiter, `"..."` / `` `...` `` spans, and `'...'` spans while skipping intra-word apostrophes in contractions.
@@ -121,7 +132,8 @@ JavaScript `number` arguments crossing into Rust `u8` WASM parameters truncate m
 - `caesarEncode` / `caesarDecode` enforce `Number.isInteger(shift) && shift >= 1 && shift <= 25`.
 - `brailleLookup` enforces `Number.isInteger(bits) && bits >= 0 && bits <= 63`, returning `"\uFFFD"` otherwise.
 - `railFenceEncode` / `railFenceDecode` enforce `Number.isInteger(rails) && rails >= 2 && rails <= 10`.
-- `verifyPuzzleSolvability` validates `cipher` with `CipherIdSchema` and parses output through `SolvabilityResultSchema` (normalizing `Option<u8>::None` to `null`).
+- `verifySudoku` enforces valid `(boxRows, boxCols)` pairs (`2×2`, `2×3`, `3×3`) and exact `size × size` dimensions; `checkSlidingPuzzle` enforces integer `size` (`2..=5`) and `size²` tile count; `verifyNonogram`, `evaluateStateMachine`, `zeroWidthEncode/Decode`, `dtmfFrequencies/DecodePairs`, and `inspectFileMetadata` enforce pre-WASM UTF-8 byte/count/dimension caps (`16 MB` max file upload, `64 KB` max text/JSON payloads).
+- `verifyPuzzleSolvability` and all new JSON/structured WASM exports parse outputs through Zod schemas (`SolvabilityResultSchema` and `src/types/forensics.ts`).
 
 ---
 
@@ -144,7 +156,10 @@ JavaScript `number` arguments crossing into Rust `u8` WASM parameters truncate m
 - **6-Dot Braille Pad (`VisualCodesView.tsx`)**: Computes the 6-bit mask (`0x00..=0x3F`) and resolves Grade 1 characters live via Rust/WASM `brailleLookup`.
 - **ASL / FSL Fingerspelling (`src/data/fingerspelling.ts`, `HandGlyph.tsx`)**: 26-letter ASL and 28-glyph FSL (including NFC-normalized `Ñ` and greedy `NG` digraph matching) rendered as monochrome geometric SVGs.
 - **Vertical Matrix Binary Backdrop (`BinaryPulseBackdrop.tsx`, `src/app/globals.css`)**: 13 fixed `pointer-events-none` vertical binary columns (`MATRIX_COLUMNS`) animated via dual GPU-composited CSS keyframes (`matrixFall` `translate3d` drift + `matrixBreathe` `opacity: 0.025 <-> 0.17`) behind a vertical fade mask, freezing statically at `opacity: 0.05` under `@media (prefers-reduced-motion: reduce)`.
-- **Dynamic Interactive Walkthrough (`src/data/walkthrough.ts`, `src/hooks/useWalkthrough.ts`, `src/components/layout/WalkthroughOverlay.tsx`)**: 8-step non-modal guided tour that auto-opens inside `useEffect` on first visit (keeping SSR state deterministic at `isOpen: false`), switches `activeTab`, auto-focuses `CipherLabView` (`caesar`, `runic`, `hex`) and `VisualCodesView` (`braille`, `fingerspelling`) live, supports `ArrowLeft`/`ArrowRight`/`Escape` (layered cleanly behind `#bgm-popover` and ignoring modifier keys/editable targets), and persists completion in `localStorage` (`eincryptor-walkthrough-completed`).
+- **Signals Lab (`SignalLabView.tsx`, `src/lib/signal-dsp.ts`)**: Unifies `MorseTapperView` alongside an interactive **Spectrogram & Frame Scrubber** (Radix-2 FFT waterfall, 1.2–5.2 kHz additive text-to-spectrogram `.WAV` synthesizer, bounded 5–8 MB audio uploads, 24-frame clue reel with single-frame flash on Frame #14, and `.vtt`/`.srt` cue parser flagging `<= 250 ms` cues), **Martin M1 SSTV & Numbers Station Radio** (120×80 progressive scanline canvas + Caesar shift + cancellable Web Audio chirp preview), and **DTMF Keyer** (4×4 ITU-T Q.23 pad + WASM pair decoder).
+- **Logic Lab (`LogicLabView.tsx`, `src/data/logic-puzzles.ts`)**: Interactive 5×5 & 7×7 Nonograms (sticky row clues, tap/right-click marking), 4×4 & 6×6 Coordinate Sudoku locks (mathematically unique solutions, roving keyboard focus), 3×3 Sliding Tile & Fragment Swap challenges (legal-move shuffles, atomic state updates), and 5-state Deterministic Finite Automata (SVG self-loops & trace) + Sequence Coordinate Locks—all verified via Rust/WASM.
+- **OSINT & Forensics Lab (`OsintLabView.tsx`, `src/lib/image-forensics.ts`, `src/data/osint-cases.ts`)**: 16 MB file dropzone + built-in CRC-32 forensic PNG (with `tEXt` + trailing bytes after `IEND`) and archived HTML trail inspector wired to Rust/WASM `inspectFileMetadata` + Zero-Width Unicode Stego Studio; client-side RGBA Brightness/Contrast/Invert/Channel/LSB bit-plane & Official-vs-Leaked pixel-diff heatmap canvas; and an in-memory Virtual Desktop Hunt (`/briefcase`, `/logs`, `/archives`, `/drafts`, hidden `.case_manifest`, traversal-safe `ls`/`cat`/`grep`/`strings`/`find`/`cd` shell, and verifiable breadcrumb objectives).
+- **Dynamic Interactive Walkthrough (`src/data/walkthrough.ts`, `src/hooks/useWalkthrough.ts`, `src/components/layout/WalkthroughOverlay.tsx`)**: 10-step non-modal guided tour covering all 7 tabs (`overview`, `cipher-lab`, `signal-lab`, `visual-codes`, `logic-lab`, `osint-lab`, `ai-grader`) that auto-opens inside `useEffect` on first visit (keeping SSR state deterministic at `isOpen: false`), switches `activeTab`, auto-focuses view sub-modes live, supports `ArrowLeft`/`ArrowRight`/`Escape` (layered cleanly behind `#bgm-popover` and ignoring modifier keys/editable targets), and persists completion in `localStorage` (`eincryptor-walkthrough-completed`).
 
 ---
 
@@ -189,11 +204,15 @@ Automated checks enforce strict TypeScript (`strict: true`, `noUncheckedIndexedA
 
 | Suite | Command | Coverage |
 | --- | --- | --- |
-| Rust Unit Tests | `npm run test:rust` | 31 tests across all 11 codecs, Braille, and Solvability |
-| WASM Bridge | `npm test` (`tests/wasm.test.ts`) | 9 tests including `u8` shift/rail/Braille guards, Runic keypad parity, and solvability |
+| Rust Unit Tests | `npm run test:rust` | 44 tests across all 11 codecs, Braille, Solvability, Stego/Metadata, DTMF, and Logic Verifiers |
+| WASM Core Bridge | `npm test` (`tests/wasm.test.ts`) | 9 tests including `u8` shift/rail/Braille guards, Runic keypad parity, and solvability |
+| WASM Forensics & Logic | `npm test` (`tests/wasm-forensics.test.ts`) | 10 tests covering zero-width stego, PNG/JPEG/HTML inspection, DTMF, Nonogram/Sudoku/Sliding/FSM & adversarial caps |
+| Signals & DSP | `npm test` (`tests/signal-dsp.test.ts`) | 11 tests covering FFT spectrogram band energy, RIFF/WAVE headers, SSTV, `.vtt`/`.srt` flash cues, and `NaN`/cap hardening |
+| Logic Presets | `npm test` (`tests/logic-puzzles.test.ts`) | 5 tests verifying every Nonogram, unique Sudoku, Sliding parity, DFA, and Sequence Lock preset against Rust/WASM |
+| OSINT & Forensics | `npm test` (`tests/osint-forensics.test.ts`) | 6 tests verifying sample CRC-32 PNG & HTML evidence via Rust/WASM, pixel filters/diff, and virtual FS traversal safety |
 | Visual & Morse Data | `npm test` (`tests/fingerspelling.test.ts`) | 3 tests verifying ASL/FSL counts, `NG` digraph, NFD `Ñ`, and Braille/Morse WASM parity |
 | Web Audio Synth | `npm test` (`tests/morse-audio.test.ts`) | 2 tests verifying ITU 7-unit word gaps and immediate oscillator cancellation |
 | Detective BGM | `npm test` (`tests/bgm.test.ts`) | 3 tests verifying volume clamping, blank/throwing `localStorage`, and MP3 ID3/sync header |
 | Grader & Prompt Guard | `npm test` (`tests/grade-api.test.ts`) | 9 tests covering 415/413/400/503, streaming abort, smuggling, rate-limit cap, Groq JSON validation |
-| PWA & Service Worker | `npm test` (`tests/pwa.test.ts`) | 3 tests verifying PNG IHDR/IDAT alpha transparency, `favicon.ico`, and Node `vm` SW lifecycle/offline flows |
-| Matrix & Walkthrough | `npm test` (`tests/walkthrough.test.ts`) | 3 tests verifying Matrix binary columns, full tab coverage, step clamping, and `localStorage` resilience |
+| PWA & Service Worker | `npm test` (`tests/pwa.test.ts`) | 3 tests verifying PNG IHDR/IDAT alpha transparency, `favicon.ico`, and Node `vm` SW v4 lifecycle/offline flows |
+| Matrix & Walkthrough | `npm test` (`tests/walkthrough.test.ts`) | 3 tests verifying Matrix binary columns, full 7-tab coverage, step clamping, and `localStorage` resilience |
