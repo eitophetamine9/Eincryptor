@@ -5,8 +5,10 @@ import {
   Binary,
   Compass,
   Eye,
+  Grid3X3,
   LayoutGrid,
   Radio,
+  ScanSearch,
   ShieldCheck,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -33,10 +35,14 @@ function renderTabIcon(tab: AppTab, className: string) {
       return <LayoutGrid className={className} aria-hidden="true" />;
     case "cipher-lab":
       return <Binary className={className} aria-hidden="true" />;
-    case "morse-tapper":
+    case "signal-lab":
       return <Radio className={className} aria-hidden="true" />;
     case "visual-codes":
       return <Eye className={className} aria-hidden="true" />;
+    case "logic-lab":
+      return <Grid3X3 className={className} aria-hidden="true" />;
+    case "osint-lab":
+      return <ScanSearch className={className} aria-hidden="true" />;
     case "ai-grader":
       return <ShieldCheck className={className} aria-hidden="true" />;
     default: {
@@ -75,7 +81,7 @@ export function NavigationShell({
 
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-1 rounded-full border border-white/[0.08] bg-[#0a0a0a]/90 p-1 md:flex"
+            className="hidden items-center gap-0.5 rounded-full border border-white/[0.08] bg-[#0a0a0a]/90 p-1 md:flex"
           >
             {NAV_ITEMS.map((item) => {
               const isActive = item.id === activeTab;
@@ -86,7 +92,7 @@ export function NavigationShell({
                   onClick={() => onSelectTab(item.id)}
                   aria-current={isActive ? "page" : undefined}
                   className={[
-                    "relative flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                    "relative flex min-h-10 items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white xl:px-3.5",
                     isActive ? "text-white" : "text-zinc-400 hover:text-zinc-200",
                   ].join(" ")}
                 >
@@ -98,8 +104,9 @@ export function NavigationShell({
                     />
                   ) : null}
                   <span className="relative z-10 flex items-center gap-1.5">
-                    {renderTabIcon(item.id, "h-3.5 w-3.5")}
-                    {item.label}
+                    {renderTabIcon(item.id, "h-3.5 w-3.5 shrink-0")}
+                    <span className="hidden xl:inline">{item.label}</span>
+                    <span className="xl:hidden">{item.shortLabel}</span>
                   </span>
                 </button>
               );
@@ -165,9 +172,9 @@ export function NavigationShell({
 
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-3 z-50 mx-auto w-[calc(100%-1.5rem)] max-w-md md:hidden"
+        className="fixed inset-x-0 bottom-3 z-50 mx-auto w-[calc(100%-1.5rem)] max-w-lg md:hidden"
       >
-        <div className="grid grid-cols-5 gap-1 rounded-full border border-white/[0.1] bg-[#0a0a0a]/95 p-1.5 shadow-[0_14px_48px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
+        <div className="flex items-center gap-1 overflow-x-auto rounded-full border border-white/[0.1] bg-[#0a0a0a]/95 p-1.5 shadow-[0_14px_48px_rgba(0,0,0,0.9)] backdrop-blur-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {NAV_ITEMS.map((item) => {
             const isActive = item.id === activeTab;
             return (
@@ -178,7 +185,7 @@ export function NavigationShell({
                 aria-current={isActive ? "page" : undefined}
                 aria-label={item.label}
                 className={[
-                  "relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-full px-1 py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white",
+                  "relative flex min-h-12 min-w-[58px] flex-1 shrink-0 flex-col items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white",
                   isActive ? "text-black" : "text-zinc-400 hover:text-zinc-200",
                 ].join(" ")}
               >

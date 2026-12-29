@@ -5,9 +5,11 @@ import { useState } from "react";
 import { NavigationShell } from "@/components/layout/NavigationShell";
 import { WalkthroughOverlay } from "@/components/layout/WalkthroughOverlay";
 import { CipherLabView } from "@/components/views/CipherLabView";
-import { MorseTapperView } from "@/components/views/MorseTapperView";
+import { LogicLabView } from "@/components/views/LogicLabView";
+import { OsintLabView } from "@/components/views/OsintLabView";
 import { OverviewView } from "@/components/views/OverviewView";
 import { PuzzleGraderView } from "@/components/views/PuzzleGraderView";
+import { SignalLabView } from "@/components/views/SignalLabView";
 import { VisualCodesView } from "@/components/views/VisualCodesView";
 import { WALKTHROUGH_STEPS } from "@/data/walkthrough";
 import { usePwaStatus } from "@/hooks/usePwaStatus";
@@ -43,13 +45,32 @@ export function EincryptorApp() {
             guidedCipher={currentStep?.cipherFocus}
           />
         );
-      case "morse-tapper":
-        return <MorseTapperView engineState={engineState} />;
+      case "signal-lab":
+        return (
+          <SignalLabView
+            engineState={engineState}
+            guidedMode={currentStep?.signalFocus}
+          />
+        );
       case "visual-codes":
         return (
           <VisualCodesView
             engineState={engineState}
             guidedMode={currentStep?.visualFocus}
+          />
+        );
+      case "logic-lab":
+        return (
+          <LogicLabView
+            engineState={engineState}
+            guidedMode={currentStep?.logicFocus}
+          />
+        );
+      case "osint-lab":
+        return (
+          <OsintLabView
+            engineState={engineState}
+            guidedMode={currentStep?.osintFocus}
           />
         );
       case "ai-grader":
