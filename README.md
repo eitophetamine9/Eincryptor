@@ -54,7 +54,10 @@ Instead of asking an AI to guess cipher letters (which AIs frequently get wrong)
 - **AI Puzzle Grader** — Paste a puzzle you wrote along with its expected answer:
   1. First, the local Rust engine mathematically checks whether your cipher actually decodes to your answer.
   2. Next, a cryptography-focused AI reviewer (**Llama 3.3 70B via Groq**) grades how fair your clues are (0–100), rates the difficulty, and writes **3 progressive hints** you can reveal one by one.
-- **Interactive Walkthrough Tour** — Opens automatically on your first visit (and is always reachable via **Tour** in the header or home screen) for a live 10-step guided walkthrough that switches tabs and demonstrates every cipher family, Signals, Braille, ASL/FSL, Logic Grids, OSINT Forensics, and the AI Grader.
+- **ARG Hub (Famous ARGs & Anonymous Dead-Drop Board)** —
+  - **Famous ARGs Archive**: Jump straight into 10 iconic playable & archived ARGs (*Notpron*, *Cicada 3301*, *Game Detectives Academy*, *MIT Mystery Hunt*, *Local 58*, *Marble Hornets*, *Welcome Home*, *I Love Bees*, *Kryptos*, *r/ARG*) with difficulty/status filters and one-click **Practice in Lab** buttons.
+  - **Anonymous Dead-Drop Board**: Post your own ARG trailhead anonymously (backed by **Cloudflare D1** in production, zero account/PII required), attach an optional SHA-256 hashed answer so players can verify solutions without spoilers, and boost signals.
+- **Interactive Area-by-Area Tutorial** — Opens automatically on your first visit (or click **Tour** anytime) with an individual-area jump rail across all 11 areas, hands-on **Try This Area** micro-challenges with live verification and a minimize-to-pill mode, plus explicit **Skip Step** and **Skip Tour** controls.
 - **Detective Noir Ambience** — Toggle optional smoky detective-noir background music right from the top bar with an adjustable volume slider (`0%–100%`) that remembers your preferred level.
 - **Works Offline** — Install Eincryptor to your home screen; Cipher Lab, Signals Lab, Visual Codes, Logic Lab, and OSINT Forensics continue working offline.
 
@@ -119,6 +122,7 @@ Eincryptor deploys natively to **Cloudflare Workers** (`https://eincryptor.phtmn
 
 - **Build command:** `npm run build:vinext`
 - **Deploy command:** `npx cf deploy --prebuilt --force`
+- **Cloudflare D1 Binding:** `DB` bound to `eincryptor-board` (`cloudflare.config.ts`) persists anonymous ARG dead-drop posts and solve/signal counts globally.
 - **Required Secret (for Stage 2 AI Grading):** Add `GROQ_API_KEY` under **Workers & Pages → `eincryptor` → Settings → Variables and Secrets** (Type: **Secret**). Stage 1 deterministic Rust/WASM solvability runs on Cloudflare Workers even without `GROQ_API_KEY`.
 
 ## Going Deeper

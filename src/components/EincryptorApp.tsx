@@ -4,6 +4,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-
 import { useState } from "react";
 import { NavigationShell } from "@/components/layout/NavigationShell";
 import { WalkthroughOverlay } from "@/components/layout/WalkthroughOverlay";
+import { ArgHubView } from "@/components/views/ArgHubView";
 import { CipherLabView } from "@/components/views/CipherLabView";
 import { LogicLabView } from "@/components/views/LogicLabView";
 import { OsintLabView } from "@/components/views/OsintLabView";
@@ -71,6 +72,13 @@ export function EincryptorApp() {
           <OsintLabView
             engineState={engineState}
             guidedMode={currentStep?.osintFocus}
+          />
+        );
+      case "arg-hub":
+        return (
+          <ArgHubView
+            onNavigateTab={setActiveTab}
+            guidedMode={currentStep?.argHubFocus}
           />
         );
       case "ai-grader":

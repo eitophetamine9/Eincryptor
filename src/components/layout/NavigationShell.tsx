@@ -5,6 +5,7 @@ import {
   Binary,
   Compass,
   Eye,
+  Globe,
   Grid3X3,
   LayoutGrid,
   Radio,
@@ -43,6 +44,8 @@ function renderTabIcon(tab: AppTab, className: string) {
       return <Grid3X3 className={className} aria-hidden="true" />;
     case "osint-lab":
       return <ScanSearch className={className} aria-hidden="true" />;
+    case "arg-hub":
+      return <Globe className={className} aria-hidden="true" />;
     case "ai-grader":
       return <ShieldCheck className={className} aria-hidden="true" />;
     default: {
@@ -83,7 +86,7 @@ export function NavigationShell({
     <div className="relative min-h-screen bg-black text-zinc-100">
       <BinaryPulseBackdrop />
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-black/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 2xl:max-w-[1440px]">
           <button
             type="button"
             onClick={() => onSelectTab("overview")}
@@ -106,7 +109,7 @@ export function NavigationShell({
                   onClick={() => onSelectTab(item.id)}
                   aria-current={isActive ? "page" : undefined}
                   className={[
-                    "relative flex min-h-11 items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white xl:px-3",
+                    "relative flex min-h-11 items-center gap-1.5 rounded-full px-2 py-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white xl:px-2.5 2xl:px-3",
                     isActive ? "text-white" : "text-zinc-400 hover:text-zinc-200",
                   ].join(" ")}
                 >
