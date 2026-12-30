@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Binary,
   Compass,
@@ -67,6 +67,7 @@ export function NavigationShell({
 }: NavigationShellProps) {
   const isReady = engineState.status === "ready";
   const isError = engineState.status === "error";
+  const prefersReduced = useReducedMotion();
   const mobileTabRefs = useRef<Partial<Record<AppTab, HTMLButtonElement | null>>>(
     {}
   );
@@ -75,12 +76,12 @@ export function NavigationShell({
     const activeButton = mobileTabRefs.current[activeTab];
     if (activeButton && typeof activeButton.scrollIntoView === "function") {
       activeButton.scrollIntoView({
-        behavior: "smooth",
+        behavior: prefersReduced ? "auto" : "smooth",
         inline: "center",
         block: "nearest",
       });
     }
-  }, [activeTab]);
+  }, [activeTab, prefersReduced]);
 
   return (
     <div className="relative min-h-screen bg-black text-zinc-100">

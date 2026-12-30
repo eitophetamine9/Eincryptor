@@ -15,29 +15,25 @@ Eincryptor separates **deterministic computation** (Rust compiled to WebAssembly
 │ Client (Next.js 15 App Router + React 19 + Tailwind CSS v4 + Motion)    │
 │  ├── BinaryPulseBackdrop (vertical Matrix binary rain + breathing)      │
 │  ├── BgmController (lazy-loaded CC BY 4.0 detective noir loop + vol)    │
-│  └── Overview ─ Ciphers ─ Signals ─ Visual ─ Logic ─ OSINT ─ Grader     │
-│                   │          │         │       │       │        │       │
-│                   ▼          ▼         ▼       ▼       ▼        ▼       │
-│        wasm-client.ts  signal-dsp.ts  Braille/  WASM  image-   fetch    │
-│        (31 Rust fns)   morse-audio.ts ASL/FSL  Logic forensics  │       │
-│                   │          │         │       │       │        │       │
-│                   ▼          ▼         ▼       ▼       ▼        │       │
-│      /wasm/eincryptor_core_bg.wasm  Web Audio  Canvas + Virtual FS      │
-│          (cached by public/sw.js v4)  CW/DTMF                           │
-└─────────────────────────────────────────────────────────────────┼───────┘
-                                                                  │
-                                                POST /api/grade   ▼
+│  └── Home ─ Ciphers ─ Signals ─ Visual ─ Logic ─ OSINT ─ ARGs ─ Grader  │
+│                │          │        │       │       │       │       │    │
+│                ▼          ▼        ▼       ▼       ▼       ▼       ▼    │
+│     wasm-client.ts  signal-dsp  Braille/  WASM  image-   /api/   fetch  │
+│     (31 Rust fns)   morse-audio ASL/FSL  Logic forensics board    │     │
+│                │          │        │       │       │       │      │     │
+│                ▼          ▼        ▼       ▼       ▼       │      │     │
+│   /wasm/eincryptor_core_bg.wasm  Web Audio  Canvas + VFS   │      │     │
+│       (cached by public/sw.js v4)  CW/DTMF                 ▼      ▼     │
+└────────────────────────────────────────────────────────────┼──────┼─────┘
+                                    /api/board (D1 SQL) ─────┘      │
+                                                  POST /api/grade ──┘
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ Server (Cloudflare Workers via vinext / Next.js Node.js locally)        │
 │                                                                         │
-│  1. Content-Type: application/json check (HTTP 415 on mismatch)         │
-│  2. Fixed-window LRU rate limiter (20 req/60s, max 1,000 keys)          │
-│  3. Bounded stream body reader (hard abort > 8,192 bytes -> HTTP 413)   │
-│  4. Zod payload validation (prompt <= 1,500 chars, answer <= 200 chars) │
-│  5. Stage 1: wasm-server-worker.ts / wasm-server.ts -> solvability()    │
-│  6. Layer 1 Prompt Guard: NFKC + [\p{Cf}\p{Cc}] strip + scope check     │
-│  7. Stage 2: Groq API (llama-3.3-70b-versatile, json_object, 15s)       │
-│  8. Layer 3 Output Validator: Zod discriminated union on `in_scope`     │
+│  • /api/board & /api/board/[id]/verify -> Cloudflare D1 eincryptor-board│
+│    (parameterized SQL, SHA-256 timingSafeEqual, strict HTTPS URL guard) │
+│  • POST /api/grade -> Stage 1 Rust/WASM solvability + 3-Layer Guard     │
+│    + Stage 2 Groq Llama 3.3 70B (json_object, 15s, Zod union)           │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
