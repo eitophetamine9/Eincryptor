@@ -9,6 +9,9 @@ export default defineConfig({
       "@/lib/wasm-server": fileURLToPath(
         new URL("./src/lib/wasm-server-worker.ts", import.meta.url)
       ),
+      "@/lib/board-store": fileURLToPath(
+        new URL("./src/lib/board-store-worker.ts", import.meta.url)
+      ),
     },
   },
   plugins: [
