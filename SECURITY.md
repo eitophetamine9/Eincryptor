@@ -34,9 +34,17 @@ Eincryptor restricts Llama 3.3 70B (`llama-3.3-70b-versatile`) strictly to evalu
 - **Rate Limiting (`src/lib/rate-limit.ts`)**: Per-client fixed window (`20` requests / `60s`) with bounded map capacity (`1,000` entries max with expired-first then LRU eviction) and 64-char client key truncation to prevent memory exhaustion.
 - **Sanitized Errors**: Upstream Groq or JSON failures return sanitized HTTP `502` / `503` responses with zero stack traces or secret leakage.
 
-## Audit Status (2026-12-28)
+## Anonymous Dead-Drop Board & Cloudflare D1 Hardening (`/api/board`, `/api/board/[id]/verify`)
+
+- **Parameterized SQL Only (`src/lib/board-store-worker.ts`)**: Every Cloudflare D1 statement uses static SQL templates with `.bind(...)` parameters, `ESCAPE '\'` for `LIKE` wildcards, atomic `UPDATE ... RETURNING`, and request-scoped `db.batch([...])` initialization (never sharing in-flight I/O promises across Worker requests).
+- **Zero Plaintext Solution Exposure**: Optional puzzle answers are hashed server-side via Web Crypto `SHA-256` (`"eincryptor-board-v1:" + postId + ":" + normalizedAnswer`) and verified in constant time using `node:crypto` `timingSafeEqual`. `answer_hash` is never selected or returned by `GET` or `POST` projections.
+- **Strict Public HTTPS URL Validation (`src/lib/safe-url.ts`)**: Shared identically between client and server; permits only `https://` URLs on standard port `443` with valid public DNS labels, rejecting all raw IPv4/IPv6 literals (including hex/octal/decimal/IPv6-mapped loopback), embedded credentials, control characters, malformed labels, and `.localhost`/`.local`/`.internal`/`.arpa`/`.lan`/`.corp`/`.intranet` TLDs.
+- **Sanitization & Scope Enforcement**: Runs `isPreFlightInScope` on both raw and post-sanitized fields (including `codename`) to close split-tag bypasses (`ig<>nore...`), collapses newlines in single-line fields, requires exact `Content-Type: application/json`, enforces fatal UTF-8 bounded streaming (`8 KB` / `2 KB`), and applies per-endpoint (`GET` 60/min, `POST` 5/min, `verify` 15/min) and per-post (`signal` 1/min) rate limits.
+
+## Audit Status (2026-12-30)
 
 - Secrets scan: **PASS** (zero hardcoded keys or tokens in source)
 - XSS / unsafe HTML: **PASS** (zero `dangerouslySetInnerHTML`, `innerHTML`, or `eval`)
+- SQL Injection & SSRF (`tests/board-api.test.ts`): **PASS** (11/11 tests including mock-D1 worker store and URL/bypass regressions)
 - Prompt-injection & smuggling tests (`tests/grade-api.test.ts`): **PASS** (9/9 tests)
-- WASM boundary & fuzz validation (`tests/wasm.test.ts`, `cargo test`): **PASS** (19 Rust + 7 TS tests)
+- WASM boundary & forensics validation (`tests/wasm.test.ts`, `tests/wasm-forensics.test.ts`, `cargo test`): **PASS** (44 Rust + 78 Vitest tests across 12 suites)

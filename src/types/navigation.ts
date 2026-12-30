@@ -5,6 +5,7 @@ export type AppTab =
   | "visual-codes"
   | "logic-lab"
   | "osint-lab"
+  | "arg-hub"
   | "ai-grader";
 
 export interface NavItem {
@@ -20,5 +21,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "visual-codes", label: "Visual Codes", shortLabel: "Visual" },
   { id: "logic-lab", label: "Logic Lab", shortLabel: "Logic" },
   { id: "osint-lab", label: "OSINT Lab", shortLabel: "OSINT" },
+  { id: "arg-hub", label: "ARG Hub", shortLabel: "ARGs" },
   { id: "ai-grader", label: "AI Grader", shortLabel: "Grader" },
 ];

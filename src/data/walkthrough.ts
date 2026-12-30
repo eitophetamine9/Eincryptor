@@ -9,6 +9,7 @@ export type WalkthroughLogicFocus =
   | "tiles"
   | "state-machine";
 export type WalkthroughOsintFocus = "metadata" | "visual-diff" | "desktop";
+export type WalkthroughArgHubFocus = "famous" | "board";
 
 export interface WalkthroughExample {
   readonly label: string;
@@ -35,6 +36,7 @@ export interface WalkthroughStep {
   readonly visualFocus?: WalkthroughVisualFocus;
   readonly logicFocus?: WalkthroughLogicFocus;
   readonly osintFocus?: WalkthroughOsintFocus;
+  readonly argHubFocus?: WalkthroughArgHubFocus;
   readonly badge: string;
   readonly title: string;
   readonly summary: string;
@@ -361,10 +363,39 @@ export const WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     },
   },
   {
+    id: "arg-hub",
+    areaLabel: "ARGs",
+    tab: "arg-hub",
+    argHubFocus: "famous",
+    badge: "10 / Famous ARGs & Board",
+    title: "Famous ARGs & Anonymous Dead-Drops",
+    summary:
+      "Launch iconic playable ARGs like Notpron, Cicada 3301, and Local 58, or switch to the Anonymous Board to post your own puzzle and verify solutions hashed in SHA-256.",
+    tips: [
+      "Famous ARGs cards include direct Practice in Lab buttons that match each puzzle's real mechanics.",
+      "Anonymous Dead-Drops require no account; secret answers are hashed server-side and never exposed.",
+    ],
+    examples: [
+      { label: "Archive", sample: "10 curated ARGs + live trailhead links" },
+      { label: "Dead-Drops", sample: "Anonymous posting + SHA-256 solver checks" },
+    ],
+    tryChallenge: {
+      prompt:
+        "Check the first playable entry in the Famous ARGs Archive or inspect the Anonymous Board's starter Caesar dead-drop.",
+      sampleInput: "Famous ARGs -> First classic web riddle entry",
+      inputLabel: "Famous ARG or decoded starter phrase",
+      placeholder: "Classic ARG title or phrase",
+      acceptedAnswers: ["NOTPRON", "MIDNIGHT RELAY", "MIDNIGHTRELAY"],
+      hint: "The first playable entry in the Famous ARGs archive is Notpron (and the first board dead-drop decodes to MIDNIGHT RELAY).",
+      successNote:
+        "Verified — jump into Famous ARGs or publish your own anonymous dead-drop anytime.",
+    },
+  },
+  {
     id: "grader",
     areaLabel: "Grader",
     tab: "ai-grader",
-    badge: "10 / Hybrid Grader",
+    badge: "11 / Hybrid Grader",
     title: "Deterministic Proof + AI Fairness",
     summary:
       "Test your own ARG puzzles before publishing. Stage 1 mathematically proves solvability in Rust/WASM; Stage 2 scores Clue Fairness (0–100) and writes 3 progressive hints.",

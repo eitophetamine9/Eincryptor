@@ -63,18 +63,20 @@ export function BgmController() {
         aria-pressed={isPlaying}
         aria-label={isPlaying ? "Pause detective noir BGM" : "Play detective noir BGM"}
         className={[
-          "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-3 font-mono text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+          "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 font-mono text-[11px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white xl:px-3",
           isPlaying
             ? "border-white/30 bg-white text-black hover:bg-zinc-200"
             : "border-white/[0.08] bg-[#111111] text-zinc-300 hover:border-white/[0.2] hover:text-white",
         ].join(" ")}
       >
         {isPlaying ? (
-          <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+          <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         ) : (
-          <Music2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <Music2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         )}
-        <span className="hidden sm:inline">{isPlaying ? "NOIR ON" : "BGM"}</span>
+        <span className="hidden sm:inline lg:hidden xl:inline">
+          {isPlaying ? "NOIR ON" : "BGM"}
+        </span>
       </button>
 
       <button
