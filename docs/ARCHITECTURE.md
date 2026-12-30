@@ -5,11 +5,12 @@
 Eincryptor splits deterministic computation from qualitative puzzle evaluation so cryptographic transformations never rely on an LLM.
 
 ```text
-Browser (PWA + Service Worker v4 + BinaryPulseBackdrop + 10-Step Walkthrough)
-  ├── Overview / Cipher Lab / Signals Lab / Visual Codes / Logic Lab / OSINT Lab
+Browser (PWA + Service Worker v4 + BinaryPulseBackdrop + 11-Step Try-It Tutorial)
+  ├── Overview / Cipher Lab / Signals Lab / Visual Codes / Logic Lab / OSINT Lab / ARG Hub
   │     ├── src/lib/wasm-client.ts ──▶ /wasm/eincryptor_core_bg.wasm (Rust — 31 exports)
   │     ├── src/lib/signal-dsp.ts ──▶ Radix-2 FFT Spectrogram, SSTV, Frames/Subtitles, DTMF
-  │     └── src/lib/image-forensics.ts + src/data/osint-cases.ts ──▶ Pixel/LSB Diff & Virtual FS
+  │     ├── src/lib/image-forensics.ts + src/data/osint-cases.ts ──▶ Pixel/LSB Diff & Virtual FS
+  │     └── src/components/views/ArgHubView.tsx ──▶ Famous ARGs Archive + /api/board (Cloudflare D1)
   ├── Audio Subsystems
   │     ├── src/lib/morse-audio.ts ──▶ Web Audio API (650 Hz Sine CW Synth + Queue)
   │     └── src/hooks/useDetectiveBgm.ts ──▶ /audio/detective-noir.mp3 (CC BY 4.0, lazy)
@@ -56,6 +57,7 @@ Browser (PWA + Service Worker v4 + BinaryPulseBackdrop + 10-Step Walkthrough)
 - **Visual Codes (`src/data/fingerspelling.ts`, `src/components/visual/HandGlyph.tsx`)**: 6-dot Braille pad via Rust/WASM `brailleLookup` and ASL/FSL toggle (26 ASL / 28 FSL glyphs including NFC `Ñ` and greedy `NG`).
 - **Logic Lab (`src/data/logic-puzzles.ts`, `src/components/views/LogicLabView.tsx`)**: Nonograms, uniquely solvable Coordinate Sudoku locks, 3×3 Sliding Tile puzzles, and 5-state DFAs verified by Rust/WASM, alongside deterministic TypeScript 6-shard Fragment Swap challenges and Sequence Coordinate Locks.
 - **OSINT Lab (`src/lib/image-forensics.ts`, `src/data/osint-cases.ts`, `src/components/views/OsintLabView.tsx`)**: File metadata/zero-width inspector, RGBA Brightness/Contrast/Channel/LSB & pixel-diff heatmap lab, and Virtual Desktop Hunt shell.
+- **ARG Hub & Dead-Drop Board (`src/data/famous-args.ts`, `src/components/views/ArgHubView.tsx`, `src/lib/board-store-worker.ts`, `/api/board`)**: Curated 10-entry Famous ARGs catalog and anonymous D1-backed dead-drop board (`eincryptor-board`) with strict HTTPS URL filtering (`src/lib/safe-url.ts`), constant-time SHA-256 answer checks, and parameterized SQL.
 
 ### 5. Offline PWA (`public/manifest.json`, `public/sw.js`)
 - Production-only registration (`eincryptor-shell-v4`, auto-purging stale dev registrations/caches outside production); precaches `/`, `favicon.ico`, `manifest.json`, core PNG/SVG icons, `/wasm/eincryptor_core_bg.wasm`, and content-hashed Next.js & Vite `/_next/static/` / `/assets/` chunks, CSS bundles, WASM modules, and `.woff2` fonts.

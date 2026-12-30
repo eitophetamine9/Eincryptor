@@ -30,6 +30,10 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      DB: bindings.d1({
+        id: "d7a1c78d-1708-41e0-9d2b-37be8cf63710",
+        name: "eincryptor-board",
+      }),
     },
   }),
 });

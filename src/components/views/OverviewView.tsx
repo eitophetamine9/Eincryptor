@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Compass,
+  Globe,
   Grid3X3,
   Radio,
   ScanSearch,
@@ -285,11 +286,92 @@ export function OverviewView({
           </div>
         </ObsidianCard>
 
-        <ObsidianCard className="md:col-span-4" delay={0.22} interactive>
+        <ObsidianCard className="md:col-span-6" delay={0.22} interactive>
+          <div className="flex h-full flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">
+                  05 / Community &amp; Archive
+                </span>
+                <h2 className="mt-1.5 text-lg font-medium tracking-[-0.03em] text-white">
+                  Famous ARGs &amp; Anonymous Board
+                </h2>
+                <p className="mt-1 text-xs text-zinc-400">
+                  Explore iconic live ARGs or drop your own puzzle anonymously with SHA-256 answer checks.
+                </p>
+              </div>
+              <Globe className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 font-mono text-[10px]">
+              <div className="rounded-xl border border-white/[0.08] bg-[#111111] px-3 py-2 text-zinc-300">
+                <span className="text-zinc-500">ARCHIVE</span>
+                <p className="mt-0.5 text-white">10 ICONIC ARGS</p>
+              </div>
+              <div className="rounded-xl border border-white/[0.08] bg-[#111111] px-3 py-2 text-zinc-300">
+                <span className="text-zinc-500">DEAD-DROPS</span>
+                <p className="mt-0.5 text-[#4ade80]">ANON · LIVE D1</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigate("arg-hub")}
+              className="inline-flex min-h-11 items-center justify-between rounded-2xl border border-white/[0.08] bg-[#111111] px-4 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.2] hover:text-white"
+            >
+              <span>Open ARG Hub</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </ObsidianCard>
+
+        <ObsidianCard className="md:col-span-6" delay={0.26} interactive>
           <div className="flex h-full flex-col justify-between gap-4">
             <div>
               <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">
-                05 / 6-Dot Tactile
+                06 / Hybrid Grader
+              </span>
+              <h2 className="mt-1.5 text-lg font-medium tracking-[-0.03em] text-white">
+                AI Puzzle Audit
+              </h2>
+              <p className="mt-1 text-xs text-zinc-400">
+                WASM solvability + Llama 3.3 fairness.
+              </p>
+            </div>
+
+            <div className="space-y-2 rounded-2xl border border-white/[0.08] bg-[#111111] p-3 font-mono text-[11px]">
+              <div className="flex items-center justify-between text-zinc-300">
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#4ade80]" aria-hidden="true" />
+                  WASM Proof
+                </span>
+                <span className="text-[#4ade80]">EXACT</span>
+              </div>
+              <div className="flex items-center justify-between text-zinc-400">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                  Prompt Guard
+                </span>
+                <span>LOCKED</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigate("ai-grader")}
+              className="inline-flex min-h-11 items-center justify-between rounded-2xl border border-white/[0.08] bg-[#111111] px-4 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.2] hover:text-white"
+            >
+              <span>Grade Puzzle</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </ObsidianCard>
+
+        <ObsidianCard className="md:col-span-6" delay={0.3} interactive>
+          <div className="flex h-full flex-col justify-between gap-4">
+            <div>
+              <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">
+                07 / 6-Dot Tactile
               </span>
               <h2 className="mt-1.5 text-lg font-medium tracking-[-0.03em] text-white">
                 Braille Pad
@@ -324,11 +406,11 @@ export function OverviewView({
           </div>
         </ObsidianCard>
 
-        <ObsidianCard className="md:col-span-4" delay={0.26} interactive>
+        <ObsidianCard className="md:col-span-6" delay={0.34} interactive>
           <div className="flex h-full flex-col justify-between gap-4">
             <div>
               <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">
-                06 / Manual Signs
+                08 / Manual Signs
               </span>
               <h2 className="mt-1.5 text-lg font-medium tracking-[-0.03em] text-white">
                 ASL &amp; FSL
@@ -356,48 +438,6 @@ export function OverviewView({
               className="inline-flex min-h-11 items-center justify-between rounded-2xl border border-white/[0.08] bg-[#111111] px-4 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.2] hover:text-white"
             >
               <span>Fingerspelling</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </ObsidianCard>
-
-        <ObsidianCard className="md:col-span-4" delay={0.3} interactive>
-          <div className="flex h-full flex-col justify-between gap-4">
-            <div>
-              <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">
-                07 / Hybrid Grader
-              </span>
-              <h2 className="mt-1.5 text-lg font-medium tracking-[-0.03em] text-white">
-                AI Puzzle Audit
-              </h2>
-              <p className="mt-1 text-xs text-zinc-400">
-                WASM solvability + Llama 3.3 fairness.
-              </p>
-            </div>
-
-            <div className="space-y-2 rounded-2xl border border-white/[0.08] bg-[#111111] p-3 font-mono text-[11px]">
-              <div className="flex items-center justify-between text-zinc-300">
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#4ade80]" aria-hidden="true" />
-                  WASM Proof
-                </span>
-                <span className="text-[#4ade80]">EXACT</span>
-              </div>
-              <div className="flex items-center justify-between text-zinc-400">
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
-                  Prompt Guard
-                </span>
-                <span>LOCKED</span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => onNavigate("ai-grader")}
-              className="inline-flex min-h-11 items-center justify-between rounded-2xl border border-white/[0.08] bg-[#111111] px-4 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.2] hover:text-white"
-            >
-              <span>Grade Puzzle</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
